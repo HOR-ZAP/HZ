@@ -26,6 +26,8 @@ import {
   LIFETIME_PRICE_CZK,
   LIFETIME_PRICE_EUR,
 } from '../services/licensing';
+import { Language, useLanguage } from '../i18n/LanguageContext';
+import { CHAPTERS_EN } from '../i18n/manualChaptersEn';
 
 interface UserManualModalProps {
   isOpen: boolean;
@@ -522,20 +524,27 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function buildStandaloneManualHtml(): string {
-  const sectionsHtml = CHAPTERS.map((ch) => {
-    const stepsHtml = ch.steps
-      ? `<div class="steps">${ch.steps
-          .map(
-            (s) =>
-              `<div class="step"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.text)}</p></div>`
-          )
-          .join('')}</div>`
-      : '';
+function buildStandaloneManualHtml(chapters: ManualChapter[], lang: Language): string {
+  const isEn = lang === 'en';
+  const brandTitle = isEn
+    ? 'Mountain Journal & Trail Archive'
+    : 'Horský zápisník a Archív tras';
+  const sectionsHtml = chapters
+    .map((ch) => {
+      const stepsHtml = ch.steps
+        ? `<div class="steps">${ch.steps
+            .map(
+              (s) =>
+                `<div class="step"><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.text)}</p></div>`
+            )
+            .join('')}</div>`
+        : '';
 
-    const controlsHtml = ch.controls
-      ? `<h3>${escapeHtml(ch.controlsHeading || 'Přehled ovládání')}</h3>
-         <table><thead><tr><th>Prvek / značka</th><th>Význam / akce</th><th>Poznámka</th></tr></thead><tbody>
+      const controlsHtml = ch.controls
+        ? `<h3>${escapeHtml(ch.controlsHeading || (isEn ? 'Controls overview' : 'Přehled ovládání'))}</h3>
+         <table><thead><tr><th>${isEn ? 'Control / marker' : 'Prvek / značka'}</th><th>${
+           isEn ? 'Meaning / action' : 'Význam / akce'
+         }</th><th>${isEn ? 'Note' : 'Poznámka'}</th></tr></thead><tbody>
          ${ch.controls
            .map(
              (r) =>
@@ -545,11 +554,13 @@ function buildStandaloneManualHtml(): string {
            )
            .join('')}
          </tbody></table>`
-      : '';
+        : '';
 
-    const comparisonHtml = ch.comparisonRows
-      ? `<h3>Srovnání verzí</h3>
-         <table><thead><tr><th>Funkce</th><th>Zdarma</th><th>PRO (doživotní)</th></tr></thead><tbody>
+      const comparisonHtml = ch.comparisonRows
+        ? `<h3>${isEn ? 'Plan comparison' : 'Srovnání verzí'}</h3>
+         <table><thead><tr><th>${isEn ? 'Feature' : 'Funkce'}</th><th>${
+           isEn ? 'Free' : 'Zdarma'
+         }</th><th>${isEn ? 'PRO (lifetime)' : 'PRO (doživotní)'}</th></tr></thead><tbody>
          ${ch.comparisonRows
            .map(
              (r) =>
@@ -559,27 +570,27 @@ function buildStandaloneManualHtml(): string {
            )
            .join('')}
          </tbody></table>`
-      : '';
+        : '';
 
-    const tipsHtml = ch.tips
-      ? `<div class="tips"><strong>Tipy z praxe:</strong><ul>${ch.tips
-          .map((t) => `<li>${escapeHtml(t)}</li>`)
-          .join('')}</ul></div>`
-      : '';
+      const tipsHtml = ch.tips
+        ? `<div class="tips"><strong>${isEn ? 'Practical tips:' : 'Tipy z praxe:'}</strong><ul>${ch.tips
+            .map((t) => `<li>${escapeHtml(t)}</li>`)
+            .join('')}</ul></div>`
+        : '';
 
-    const faqsHtml = ch.faqs
-      ? `<h3>Časté dotazy</h3>${ch.faqs
-          .map(
-            (f) =>
-              `<div class="faq"><div class="q">${escapeHtml(f.question)}</div><p>${escapeHtml(
-                f.answer
-              )}</p></div>`
-          )
-          .join('')}`
-      : '';
+      const faqsHtml = ch.faqs
+        ? `<h3>${isEn ? 'Frequently asked questions' : 'Časté dotazy'}</h3>${ch.faqs
+            .map(
+              (f) =>
+                `<div class="faq"><div class="q">${escapeHtml(f.question)}</div><p>${escapeHtml(
+                  f.answer
+                )}</p></div>`
+            )
+            .join('')}`
+        : '';
 
-    return `<section id="${ch.id}">
-      <div class="chapter-num">Kapitola ${ch.number}</div>
+      return `<section id="${ch.id}">
+      <div class="chapter-num">${isEn ? 'Chapter' : 'Kapitola'} ${ch.number}</div>
       <h2>${escapeHtml(ch.title)}</h2>
       <p class="summary">${escapeHtml(ch.summary)}</p>
       ${stepsHtml}
@@ -588,14 +599,15 @@ function buildStandaloneManualHtml(): string {
       ${tipsHtml}
       ${faqsHtml}
     </section>`;
-  }).join('');
+    })
+    .join('');
 
   return `<!doctype html>
-<html lang="cs">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Uživatelský manuál — Horský zápisník a Archív tras</title>
+<title>${isEn ? 'User Manual' : 'Uživatelský manuál'} — ${brandTitle}</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1c1917; background: #fafaf9; margin: 0; line-height: 1.6; }
   .wrap { max-width: 860px; margin: 0 auto; padding: 36px 24px 64px; background: #fff; }
@@ -626,15 +638,23 @@ function buildStandaloneManualHtml(): string {
 <body>
 <div class="wrap">
   <header>
-    <h1>Horský zápisník a Archív tras — Uživatelský manuál</h1>
-    <div class="meta">Kompletní průvodce funkcemi a ovládáním · Verze 4.2 · hor-zap.github.io/HZ</div>
+    <h1>${brandTitle} — ${isEn ? 'User Manual' : 'Uživatelský manuál'}</h1>
+    <div class="meta">${
+      isEn
+        ? 'Complete guide to features & controls · Version 4.3 · hor-zap.github.io/HZ'
+        : 'Kompletní průvodce funkcemi a ovládáním · Verze 4.3 · hor-zap.github.io/HZ'
+    }</div>
   </header>
   <nav>
-    <strong>Obsah manuálu</strong>
-    <ol>${CHAPTERS.map((c) => `<li><a href="#${c.id}">${escapeHtml(c.title)}</a></li>`).join('')}</ol>
+    <strong>${isEn ? 'Table of Contents' : 'Obsah manuálu'}</strong>
+    <ol>${chapters.map((c) => `<li><a href="#${c.id}">${escapeHtml(c.title)}</a></li>`).join('')}</ol>
   </nav>
   ${sectionsHtml}
-  <footer>Horský zápisník a Archív tras · Vygenerováno pro offline čtení nebo tisk do PDF (Ctrl+P / Cmd+P)</footer>
+  <footer>${brandTitle} · ${
+    isEn
+      ? 'Generated for offline reading or PDF printing (Ctrl+P / Cmd+P)'
+      : 'Vygenerováno pro offline čtení nebo tisk do PDF (Ctrl+P / Cmd+P)'
+  }</footer>
 </div>
 </body>
 </html>`;
@@ -648,6 +668,9 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
   onOpenAccountModal,
   onOpenPromoVideo,
 }) => {
+  const { lang, isEn, t, brandName } = useLanguage();
+  const chapters = useMemo(() => (isEn ? CHAPTERS_EN : CHAPTERS), [isEn]);
+
   const [activeChapterId, setActiveChapterId] = useState<string>(CHAPTERS[0].id);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
@@ -667,8 +690,8 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
 
   const filteredChapters = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return CHAPTERS;
-    return CHAPTERS.filter((ch) => {
+    if (!q) return chapters;
+    return chapters.filter((ch) => {
       const haystack = [
         ch.title,
         ch.shortTitle,
@@ -683,16 +706,16 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [searchQuery]);
+  }, [searchQuery, chapters]);
 
   const activeChapter = useMemo(() => {
     const found = filteredChapters.find((c) => c.id === activeChapterId);
-    return found || filteredChapters[0] || CHAPTERS[0];
-  }, [filteredChapters, activeChapterId]);
+    return found || filteredChapters[0] || chapters[0];
+  }, [filteredChapters, activeChapterId, chapters]);
 
   const activeIndex = useMemo(
-    () => CHAPTERS.findIndex((c) => c.id === activeChapter.id),
-    [activeChapter.id]
+    () => chapters.findIndex((c) => c.id === activeChapter.id),
+    [activeChapter.id, chapters]
   );
 
   const selectChapter = (id: string) => {
@@ -716,12 +739,12 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
   };
 
   const handleDownloadOfflineManual = () => {
-    const html = buildStandaloneManualHtml();
+    const html = buildStandaloneManualHtml(chapters, lang);
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'manual-horsky-zapisnik.html';
+    a.download = isEn ? 'manual-mountain-journal.html' : 'manual-horsky-zapisnik.html';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -730,8 +753,8 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
 
   if (!isOpen) return null;
 
-  const prevChapter = activeIndex > 0 ? CHAPTERS[activeIndex - 1] : null;
-  const nextChapter = activeIndex < CHAPTERS.length - 1 ? CHAPTERS[activeIndex + 1] : null;
+  const prevChapter = activeIndex > 0 ? chapters[activeIndex - 1] : null;
+  const nextChapter = activeIndex < chapters.length - 1 ? chapters[activeIndex + 1] : null;
 
   return (
     <div
@@ -752,14 +775,16 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
               id="user-manual-title"
               className="text-base sm:text-lg font-bold text-stone-900 tracking-tight truncate"
             >
-              Uživatelský manuál — Horský zápisník
+              {t('Uživatelský manuál', 'User Manual')} — {brandName}
             </h2>
             <p className="text-xs text-stone-500 flex items-center gap-2 mt-0.5 truncate">
-              <span>8 kapitol</span>
+              <span>{t('8 kapitol', '8 chapters')}</span>
               <span aria-hidden="true">·</span>
-              <span>Verze 4.2</span>
+              <span>{t('Verze 4.3', 'Version 4.3')}</span>
               <span aria-hidden="true">·</span>
-              <span>Kompletní průvodce funkcemi a ovládáním</span>
+              <span>
+                {t('Kompletní průvodce funkcemi a ovládáním', 'Complete guide to features & controls')}
+              </span>
             </p>
           </div>
 
@@ -768,17 +793,20 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
               type="button"
               onClick={handleDownloadOfflineManual}
               className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              title="Stáhnout celý manuál jako offline HTML (lze i vytisknout do PDF)"
+              title={t(
+                'Stáhnout celý manuál jako offline HTML (lze i vytisknout do PDF)',
+                'Download full manual as offline HTML (can also be printed to PDF)'
+              )}
             >
               <Download className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>Stáhnout manuál (HTML / PDF)</span>
+              <span>{t('Stáhnout manuál (HTML / PDF)', 'Download Manual (HTML / PDF)')}</span>
             </button>
 
             <button
               type="button"
               onClick={onClose}
               className="p-2 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-100 transition-colors cursor-pointer"
-              aria-label="Zavřít manuál"
+              aria-label={t('Zavřít manuál', 'Close manual')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -793,7 +821,10 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Hledat v manuálu (např. GPX, 3D, offline)…"
+              placeholder={t(
+                'Hledat v manuálu (např. GPX, 3D, offline)…',
+                'Search manual (e.g. GPX, 3D, offline)…'
+              )}
               className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-stone-200 rounded-lg text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-emerald-500"
             />
           </div>
@@ -829,17 +860,23 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Hledat v manuálu…"
-                  aria-label="Hledat v manuálu"
+                  placeholder={t('Hledat v manuálu…', 'Search manual…')}
+                  aria-label={t('Hledat v manuálu', 'Search manual')}
                   className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-stone-200 rounded-lg text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-emerald-500 transition-colors"
                 />
               </div>
             </div>
 
-            <nav className="flex-1 overflow-y-auto p-2.5 space-y-0.5" aria-label="Kapitoly manuálu">
+            <nav
+              className="flex-1 overflow-y-auto p-2.5 space-y-0.5"
+              aria-label={t('Kapitoly manuálu', 'Manual chapters')}
+            >
               {filteredChapters.length === 0 ? (
                 <div className="px-3 py-6 text-center text-xs text-stone-500">
-                  Pro výraz „{searchQuery}“ nebyla nalezena žádná kapitola.
+                  {t(
+                    `Pro výraz „${searchQuery}“ nebyla nalezena žádná kapitola.`,
+                    `No chapter matched “${searchQuery}”.`
+                  )}
                 </div>
               ) : (
                 filteredChapters.map((ch) => {
@@ -883,7 +920,7 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
                 className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Film className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span>Promo video (16:9 &amp; 9:16)</span>
+                <span>{t('Promo video (16:9 & 9:16)', 'Promo Video (16:9 & 9:16)')}</span>
               </button>
             </div>
           </aside>
@@ -893,17 +930,23 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
             {filteredChapters.length === 0 ? (
               <div className="max-w-2xl mx-auto px-6 py-16 text-center space-y-3">
                 <p className="text-sm font-semibold text-stone-800">
-                  Nenalezen žádný odpovídající návod pro „{searchQuery}“.
+                  {t(
+                    `Nenalezen žádný odpovídající návod pro „${searchQuery}“.`,
+                    `No matching guide found for “${searchQuery}”.`
+                  )}
                 </p>
                 <p className="text-xs text-stone-500">
-                  Zkuste jiný výraz, například GPX, 3D, výškový profil, Google Disk, offline nebo licence.
+                  {t(
+                    'Zkuste jiný výraz, například GPX, 3D, výškový profil, Google Disk, offline nebo licence.',
+                    'Try another keyword, such as GPX, 3D, elevation profile, Google Drive, offline, or license.'
+                  )}
                 </p>
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   className="inline-flex items-center px-3.5 py-2 rounded-lg border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer"
                 >
-                  Zobrazit všechny kapitoly
+                  {t('Zobrazit všechny kapitoly', 'Show all chapters')}
                 </button>
               </div>
             ) : (
@@ -912,7 +955,8 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
                 <div className="space-y-3 border-b border-stone-200 pb-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="text-xs font-semibold text-emerald-700 tabular-nums">
-                      Kapitola {activeChapter.number} z {String(CHAPTERS.length).padStart(2, '0')}
+                      {t('Kapitola', 'Chapter')} {activeChapter.number} {t('z', 'of')}{' '}
+                      {String(chapters.length).padStart(2, '0')}
                     </div>
 
                     {activeChapter.actionLabel && (
@@ -974,7 +1018,9 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
                 {/* Detailed Steps */}
                 {activeChapter.steps && activeChapter.steps.length > 0 && (
                   <section className="space-y-5">
-                    <h4 className="text-sm font-bold text-stone-900">Postup a hlavní možnosti</h4>
+                    <h4 className="text-sm font-bold text-stone-900">
+                      {t('Postup a hlavní možnosti', 'How it works & key options')}
+                    </h4>
                     <div className="divide-y divide-stone-100 border-t border-b border-stone-200">
                       {activeChapter.steps.map((step) => (
                         <div key={step.title} className="py-4 space-y-1.5">
@@ -990,15 +1036,21 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
                 {activeChapter.controls && activeChapter.controls.length > 0 && (
                   <section className="space-y-3">
                     <h4 className="text-sm font-bold text-stone-900">
-                      {activeChapter.controlsHeading || 'Ovládání a legenda'}
+                      {activeChapter.controlsHeading || t('Ovládání a legenda', 'Controls & legend')}
                     </h4>
                     <div className="overflow-x-auto rounded-xl border border-stone-200">
                       <table className="w-full text-left border-collapse text-xs sm:text-[13px]">
                         <thead>
                           <tr className="bg-stone-50 border-b border-stone-200 text-stone-600">
-                            <th className="py-2.5 px-3.5 font-semibold">Ovládání / značka</th>
-                            <th className="py-2.5 px-3.5 font-semibold">Akce / význam</th>
-                            <th className="py-2.5 px-3.5 font-semibold">Poznámka</th>
+                            <th className="py-2.5 px-3.5 font-semibold">
+                              {t('Ovládání / značka', 'Control / marker')}
+                            </th>
+                            <th className="py-2.5 px-3.5 font-semibold">
+                              {t('Akce / význam', 'Action / meaning')}
+                            </th>
+                            <th className="py-2.5 px-3.5 font-semibold">
+                              {t('Poznámka', 'Note')}
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-stone-100">
@@ -1021,16 +1073,25 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
                 {activeChapter.comparisonRows && activeChapter.comparisonRows.length > 0 && (
                   <section className="space-y-3">
                     <h4 className="text-sm font-bold text-stone-900">
-                      Přehled rozdílů: Zdarma vs. PRO licence
+                      {t(
+                        'Přehled rozdílů: Zdarma vs. PRO licence',
+                        'Plan comparison: Free vs. PRO License'
+                      )}
                     </h4>
                     <div className="overflow-x-auto rounded-xl border border-stone-200">
                       <table className="w-full text-left border-collapse text-xs sm:text-[13px] tabular-nums">
                         <thead>
                           <tr className="bg-stone-50 border-b border-stone-200 text-stone-600">
-                            <th className="py-2.5 px-3.5 font-semibold">Funkce</th>
-                            <th className="py-2.5 px-3.5 font-semibold">Zdarma</th>
+                            <th className="py-2.5 px-3.5 font-semibold">
+                              {t('Funkce', 'Feature')}
+                            </th>
+                            <th className="py-2.5 px-3.5 font-semibold">
+                              {t('Zdarma', 'Free')}
+                            </th>
                             <th className="py-2.5 px-3.5 font-semibold text-emerald-800">
-                              PRO ({LIFETIME_PRICE_CZK} Kč jednorázově)
+                              {isEn
+                                ? `PRO (€${LIFETIME_PRICE_EUR} one-time)`
+                                : `PRO (${LIFETIME_PRICE_CZK} Kč jednorázově)`}
                             </th>
                           </tr>
                         </thead>
@@ -1042,7 +1103,8 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
                               </td>
                               <td className="py-2.5 px-3.5 text-stone-600">
                                 <span className="inline-flex items-center gap-1.5">
-                                  {row.free.startsWith('V rámci') ? (
+                                  {row.free.startsWith('V rámci') ||
+                                  row.free.startsWith('Included in') ? (
                                     <Minus className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                                   ) : (
                                     <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
@@ -1067,7 +1129,9 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
                 {/* Practical Tips */}
                 {activeChapter.tips && activeChapter.tips.length > 0 && (
                   <section className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 sm:p-5 space-y-2">
-                    <h4 className="text-xs font-bold text-emerald-900">Praktické tipy</h4>
+                    <h4 className="text-xs font-bold text-emerald-900">
+                      {t('Praktické tipy', 'Practical tips')}
+                    </h4>
                     <ul className="space-y-1.5 text-sm text-emerald-950/90 list-disc pl-5">
                       {activeChapter.tips.map((tip) => (
                         <li key={tip} className="leading-relaxed">
@@ -1081,7 +1145,9 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
                 {/* FAQ Section */}
                 {activeChapter.faqs && activeChapter.faqs.length > 0 && (
                   <section className="space-y-3">
-                    <h4 className="text-sm font-bold text-stone-900">Často kladené dotazy</h4>
+                    <h4 className="text-sm font-bold text-stone-900">
+                      {t('Často kladené dotazy', 'Frequently Asked Questions')}
+                    </h4>
                     <div className="divide-y divide-stone-200 border-t border-b border-stone-200">
                       {activeChapter.faqs.map((item) => (
                         <div key={item.question} className="py-4 space-y-1.5">
@@ -1101,13 +1167,13 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
                     className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800 text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <Download className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>Stáhnout celý manuál (HTML / PDF)</span>
+                    <span>{t('Stáhnout celý manuál (HTML / PDF)', 'Download full manual (HTML / PDF)')}</span>
                   </button>
                 </div>
 
                 {/* Chapter Prev / Next Footer */}
                 <nav
-                  aria-label="Navigace mezi kapitolami"
+                  aria-label={t('Navigace mezi kapitolami', 'Chapter navigation')}
                   className="flex items-center justify-between gap-3 pt-6 border-t border-stone-200"
                 >
                   {prevChapter ? (
@@ -1142,7 +1208,12 @@ export const UserManualModal: React.FC<UserManualModalProps> = ({
                       onClick={onClose}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors cursor-pointer"
                     >
-                      <span>Zavřít manuál a používat aplikaci</span>
+                      <span>
+                        {t(
+                          'Zavřít manuál a používat aplikaci',
+                          'Close manual and use the app'
+                        )}
+                      </span>
                     </button>
                   )}
                 </nav>

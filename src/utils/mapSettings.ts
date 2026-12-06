@@ -25,37 +25,49 @@ export interface MapaSettings {
 export const MAPA_STYLE_PRESETS: readonly {
   id: MapaStylePreset;
   label: string;
+  labelEn: string;
   desc: string;
+  descEn: string;
   swatch: [string, string, string];
 }[] = [
   {
     id: 'atlas',
     label: 'Fyzický atlas',
+    labelEn: 'Physical Atlas',
     desc: 'Hypsometrická výšková pásma, batymetrie a stínovaný reliéf',
+    descEn: 'Hypsometric elevation tints, bathymetry, and shaded relief',
     swatch: ['#E8E7D8', '#BCDCA0', '#8EC0E8'],
   },
   {
     id: 'natural',
     label: 'Přírodní terén',
+    labelEn: 'Natural Terrain',
     desc: 'Biomy, lesnatost pohoří, údolní nivy a výrazný stín',
+    descEn: 'Biomes, mountain forest cover, valleys, and bold hillshade',
     swatch: ['#E6EAD7', '#AED492', '#86B8E2'],
   },
   {
     id: 'light',
     label: 'Světlý kartografický',
+    labelEn: 'Light Cartographic',
     desc: 'Čistý podklad vhodný pro tisk a datové překryvy',
+    descEn: 'Clean basemap ideal for printing and route overlays',
     swatch: ['#F7F6F0', '#C8E2AE', '#A4CEF0'],
   },
   {
     id: 'dark',
     label: 'Tmavý reliéf',
+    labelEn: 'Dark Relief',
     desc: 'Kontrastní tmavý podklad se zvýrazněným vodstvem',
+    descEn: 'High-contrast dark basemap with highlighted waterways',
     swatch: ['#1B262C', '#2E4738', '#25547B'],
   },
   {
     id: 'satellite',
     label: 'Satelitní (Sentinel-2)',
+    labelEn: 'Satellite (Sentinel-2)',
     desc: 'Bezoblačné satelitní snímky ESA Sentinel-2 s hybridními popisky',
+    descEn: 'Cloud-free ESA Sentinel-2 satellite imagery with hybrid labels',
     swatch: ['#1F3B2B', '#4B5B44', '#163A59'],
   },
 ];
@@ -63,19 +75,20 @@ export const MAPA_STYLE_PRESETS: readonly {
 export const MAPA_LAYER_ITEMS: readonly {
   key: keyof MapaLayerVisibility;
   label: string;
+  labelEn: string;
 }[] = [
-  { key: 'hillshade', label: 'Stínovaný reliéf (SRTM DEM)' },
-  { key: 'hypsometry', label: 'Výšková hypsometrie' },
-  { key: 'forests', label: 'Lesy, mokřady, NP a CHKO' },
-  { key: 'contours', label: 'Vrstevnice (adaptivní 10–200 m)' },
-  { key: 'hydrology', label: 'Řeky, potoky, přehrady a rybníky' },
-  { key: 'highways', label: 'Dálnice, silnice I.–III. tř. a ulice' },
-  { key: 'railways', label: 'Železniční síť a tratě' },
-  { key: 'cities', label: 'Města, obce, zástavba a budovy' },
-  { key: 'peaks', label: 'Vrcholy a kóty (▲)' },
-  { key: 'borders', label: 'Státní hranice a kraje' },
-  { key: 'districts', label: 'Hranice okresů (77)' },
-  { key: 'graticule', label: 'Zeměpisná síť WGS84' },
+  { key: 'hillshade', label: 'Stínovaný reliéf (SRTM DEM)', labelEn: 'Shaded relief (SRTM DEM)' },
+  { key: 'hypsometry', label: 'Výšková hypsometrie', labelEn: 'Elevation hypsometry' },
+  { key: 'forests', label: 'Lesy, mokřady, NP a CHKO', labelEn: 'Forests, wetlands & national parks' },
+  { key: 'contours', label: 'Vrstevnice (adaptivní 10–200 m)', labelEn: 'Contour lines (adaptive 10–200 m)' },
+  { key: 'hydrology', label: 'Řeky, potoky, přehrady a rybníky', labelEn: 'Rivers, streams, reservoirs & lakes' },
+  { key: 'highways', label: 'Dálnice, silnice I.–III. tř. a ulice', labelEn: 'Highways, roads & streets' },
+  { key: 'railways', label: 'Železniční síť a tratě', labelEn: 'Railway network & tracks' },
+  { key: 'cities', label: 'Města, obce, zástavba a budovy', labelEn: 'Cities, towns & buildings' },
+  { key: 'peaks', label: 'Vrcholy a kóty (▲)', labelEn: 'Peaks & elevation points (▲)' },
+  { key: 'borders', label: 'Státní hranice a kraje', labelEn: 'Country & regional borders' },
+  { key: 'districts', label: 'Hranice okresů (77)', labelEn: 'District borders' },
+  { key: 'graticule', label: 'Zeměpisná síť WGS84', labelEn: 'WGS84 coordinate graticule' },
 ];
 
 export const DEFAULT_MAPA_SETTINGS: MapaSettings = {

@@ -1,4 +1,5 @@
 import { Hike, PlannedRoute, ParticipantProfile } from '../types';
+import { pickLang } from '../i18n/LanguageContext';
 
 export const DRIVE_BACKUP_FILENAME = 'horsky-zapisnik-zaloha.json';
 
@@ -20,7 +21,12 @@ export interface DriveBackupInfo {
 
 export class DriveAuthExpiredError extends Error {
   constructor() {
-    super('Platnost přihlášení k Google Disku vypršela. Přihlaste se prosím znovu.');
+    super(
+      pickLang(
+        'Platnost přihlášení k Google Disku vypršela. Přihlaste se prosím znovu.',
+        'Your Google Drive sign-in expired. Please sign in again.'
+      )
+    );
     this.name = 'DriveAuthExpiredError';
   }
 }
@@ -37,7 +43,13 @@ async function handleDriveResponse(res: Response): Promise<Response> {
     } catch {
       // ignore
     }
-    throw new Error(details || `Chyba komunikace s Google Diskem (HTTP ${res.status}).`);
+    throw new Error(
+      details ||
+        pickLang(
+          `Chyba komunikace s Google Diskem (HTTP ${res.status}).`,
+          `Google Drive communication error (HTTP ${res.status}).`
+        )
+    );
   }
   return res;
 }
@@ -144,5 +156,10 @@ export async function downloadBackupFromDrive(
     };
   }
 
-  throw new Error('Soubor zálohy na Google Disku nemá platný formát.');
+  throw new Error(
+    pickLang(
+      'Soubor zálohy na Google Disku nemá platný formát.',
+      'The backup file on Google Drive does not have a valid format.'
+    )
+  );
 }

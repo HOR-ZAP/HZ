@@ -24,13 +24,14 @@ import { DriveBackupInfo } from '../services/driveSync';
 import {
   LicenseState,
   ProFeatureId,
-  PRO_FEATURE_META,
+  getProFeatureMeta,
   PublicBillingConfig,
   FREE_MAX_HIKES,
   FREE_MAX_PLANNED,
   hasProAccess,
   getTrialDaysRemaining,
 } from '../services/licensing';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export type AccountModalTab = 'drive' | 'license' | 'legal';
 
@@ -59,10 +60,10 @@ interface AccountLicenseModalProps {
   onOpenPromoVideo?: () => void;
 }
 
-function formatCzechDateTime(iso?: string): string {
+function formatDateTime(iso?: string, locale: 'cs-CZ' | 'en-US' = 'cs-CZ'): string {
   if (!iso) return '—';
   try {
-    return new Date(iso).toLocaleString('cs-CZ', {
+    return new Date(iso).toLocaleString(locale, {
       day: 'numeric',
       month: 'numeric',
       year: 'numeric',
@@ -107,6 +108,7 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
   onRequestDeactivateLicense,
   onOpenPromoVideo,
 }) => {
+  const { lang, isEn, locale, t, brandName } = useLanguage();
   const [activeTab, setActiveTab] = useState<AccountModalTab>(initialTab);
   const [licenseKeyInput, setLicenseKeyInput] = useState('');
   const [emailInput, setEmailInput] = useState(licenseState.customerEmail || '');
@@ -124,12 +126,12 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
 
   const isPro = hasProAccess(licenseState);
   const trialDaysLeft = getTrialDaysRemaining(licenseState);
-  const lockedMeta = lockedFeature ? PRO_FEATURE_META[lockedFeature] : null;
+  const lockedMeta = lockedFeature ? getProFeatureMeta(lockedFeature, lang) : null;
 
   const handleActivateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!licenseKeyInput.trim()) {
-      setFormError('Zadejte prosím licenční klíč.');
+      setFormError(t('Zadejte prosím licenční klíč.', 'Please enter a license key.'));
       return;
     }
     setFormError(null);
@@ -139,7 +141,9 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
       setLicenseKeyInput('');
     } catch (err: unknown) {
       const eObj = err as Error;
-      setFormError(eObj?.message || 'Aktivace klíče se nezdařila.');
+      setFormError(
+        eObj?.message || t('Aktivace klíče se nezdařila.', 'License key activation failed.')
+      );
     } finally {
       setIsActivating(false);
     }
@@ -166,10 +170,13 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-extrabold text-stone-900 leading-tight">
-                Účet, záloha a PRO licence
+                {t('Účet, záloha a PRO licence', 'Account, Backup & PRO License')}
               </h2>
               <p className="text-xs text-stone-500">
-                Soukromá lokální data v zařízení + volitelná záloha na váš Google Disk
+                {t(
+                  'Soukromá lokální data v zařízení + volitelná záloha na váš Google Disk',
+                  'Private local storage on your device + optional backup to your Google Drive'
+                )}
               </p>
             </div>
           </div>
@@ -178,28 +185,28 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
             type="button"
             onClick={onClose}
             className="p-2 rounded-xl text-stone-400 hover:text-stone-700 hover:bg-stone-200/70 transition-colors cursor-pointer"
-            aria-label="Zavřít"
+            aria-label={t('Zavřít', 'Close')}
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Sub-tabs */}
-        <div className="px-5 pt-3 pb-0 bg-stone-50/60 border-b border-stone-200 flex gap-2 shrink-0">
+        <div className="px-5 pt-3 pb-0 bg-stone-50/60 border-b border-stone-200 flex gap-2 shrink-0 overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('license')}
-            className={`px-3.5 py-2 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3.5 py-2 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === 'license'
                 ? 'border-emerald-600 text-emerald-700'
                 : 'border-transparent text-stone-500 hover:text-stone-800'
             }`}
           >
             <Crown className="w-3.5 h-3.5" />
-            <span>Licence & PRO</span>
+            <span>{t('Licence & PRO', 'License & PRO')}</span>
             {licenseState.tier === 'pro' && (
               <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold">
-                Aktivní
+                {t('Aktivní', 'Active')}
               </span>
             )}
           </button>
@@ -207,28 +214,28 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('drive')}
-            className={`px-3.5 py-2 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3.5 py-2 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === 'drive'
                 ? 'border-emerald-600 text-emerald-700'
                 : 'border-transparent text-stone-500 hover:text-stone-800'
             }`}
           >
             <Cloud className="w-3.5 h-3.5" />
-            <span>Záloha na Google Disk</span>
+            <span>{t('Záloha na Google Disk', 'Google Drive Backup')}</span>
             {!isPro && <Lock className="w-3 h-3 text-amber-500" />}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('legal')}
-            className={`px-3.5 py-2 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3.5 py-2 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === 'legal'
                 ? 'border-emerald-600 text-emerald-700'
                 : 'border-transparent text-stone-500 hover:text-stone-800'
             }`}
           >
             <Scale className="w-3.5 h-3.5" />
-            <span>Podmínky, GDPR & Podpora</span>
+            <span>{t('Podmínky, GDPR & Podpora', 'Terms, Privacy & Support')}</span>
           </button>
         </div>
 
@@ -242,7 +249,7 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-extrabold text-amber-950">
-                  PRO funkce: {lockedMeta.title}
+                  {t('PRO funkce:', 'PRO feature:')} {lockedMeta.title}
                 </div>
                 <p className="text-xs text-amber-900/85 mt-0.5 leading-relaxed">
                   {lockedMeta.description}
@@ -267,21 +274,28 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
-                      Aktuální tarif
+                      {t('Aktuální tarif', 'Current plan')}
                     </div>
                     <div className="text-base font-extrabold text-stone-900 flex items-center gap-2 mt-0.5">
                       {licenseState.tier === 'pro' ? (
                         <>
                           <Crown className="w-4 h-4 text-emerald-600" />
-                          <span>Horský zápisník PRO (doživotní licence)</span>
+                          <span>
+                            {brandName} PRO ({t('doživotní licence', 'lifetime license')})
+                          </span>
                         </>
                       ) : licenseState.tier === 'trial' && isPro ? (
                         <>
                           <Sparkles className="w-4 h-4 text-amber-600" />
-                          <span>7denní zkušební verze PRO (zbývá {trialDaysLeft} d.)</span>
+                          <span>
+                            {t(
+                              `7denní zkušební verze PRO (zbývá ${trialDaysLeft} d.)`,
+                              `7-day PRO trial (${trialDaysLeft} d. left)`
+                            )}
+                          </span>
                         </>
                       ) : (
-                        <span>Start — verze zdarma</span>
+                        <span>{t('Start — verze zdarma', 'Start — Free tier')}</span>
                       )}
                     </div>
                   </div>
@@ -292,7 +306,7 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                       onClick={onRequestDeactivateLicense}
                       className="text-[11px] font-semibold text-stone-500 hover:text-red-600 transition-colors cursor-pointer"
                     >
-                      Deaktivovat na tomto zařízení
+                      {t('Deaktivovat na tomto zařízení', 'Deactivate on this device')}
                     </button>
                   )}
                 </div>
@@ -300,26 +314,29 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                 {licenseState.tier === 'pro' ? (
                   <div className="mt-2.5 pt-2.5 border-t border-emerald-200/70 flex flex-wrap gap-x-5 gap-y-1 text-xs text-emerald-900">
                     <span>
-                      Klíč: <strong className="font-mono">{licenseState.licenseKey}</strong>
+                      {t('Klíč:', 'Key:')} <strong className="font-mono">{licenseState.licenseKey}</strong>
                     </span>
                     {licenseState.customerEmail && (
                       <span>
-                        E-mail: <strong>{licenseState.customerEmail}</strong>
+                        {t('E-mail:', 'Email:')} <strong>{licenseState.customerEmail}</strong>
                       </span>
                     )}
                     {licenseState.activatedAt && (
-                      <span>Aktivováno: {formatCzechDateTime(licenseState.activatedAt)}</span>
+                      <span>
+                        {t('Aktivováno:', 'Activated:')}{' '}
+                        {formatDateTime(licenseState.activatedAt, locale)}
+                      </span>
                     )}
                   </div>
                 ) : (
                   <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-stone-600">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-stone-200 font-semibold">
-                      Výšlapy: {hikesCount}
-                      {!isPro ? ` / ${FREE_MAX_HIKES}` : ' (neomezeně)'}
+                      {t('Výšlapy:', 'Hikes:')} {hikesCount}
+                      {!isPro ? ` / ${FREE_MAX_HIKES}` : t(' (neomezeně)', ' (unlimited)')}
                     </span>
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-stone-200 font-semibold">
-                      Plánované trasy: {plannedCount}
-                      {!isPro ? ` / ${FREE_MAX_PLANNED}` : ' (neomezeně)'}
+                      {t('Plánované trasy:', 'Planned routes:')} {plannedCount}
+                      {!isPro ? ` / ${FREE_MAX_PLANNED}` : t(' (neomezeně)', ' (unlimited)')}
                     </span>
                   </div>
                 )}
@@ -332,31 +349,52 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                   <div>
                     <div className="flex items-baseline justify-between">
                       <h3 className="text-sm font-extrabold text-stone-900">Start</h3>
-                      <span className="text-base font-extrabold text-stone-700">0 Kč</span>
+                      <span className="text-base font-extrabold text-stone-700">
+                        {t('0 Kč', 'Free')}
+                      </span>
                     </div>
                     <p className="text-[11px] text-stone-500 mt-0.5">
-                      Pro vyzkoušení a menší deník výletů
+                      {t(
+                        'Pro vyzkoušení a menší deník výletů',
+                        'For getting started and a smaller trail log'
+                      )}
                     </p>
                     <ul className="mt-3 space-y-1.5 text-xs text-stone-600">
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>Až {FREE_MAX_HIKES} uložených výšlapů</span>
+                        <span>
+                          {t(`Až ${FREE_MAX_HIKES} uložených výšlapů`, `Up to ${FREE_MAX_HIKES} logged hikes`)}
+                        </span>
                       </li>
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>Až {FREE_MAX_PLANNED} plánované trasy</span>
+                        <span>
+                          {t(`Až ${FREE_MAX_PLANNED} plánované trasy`, `Up to ${FREE_MAX_PLANNED} planned routes`)}
+                        </span>
                       </li>
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>2D interaktivní mapa, GPX a výškový profil</span>
+                        <span>
+                          {t(
+                            '2D interaktivní mapa, GPX a výškový profil',
+                            'Interactive 2D map, GPX & elevation profile'
+                          )}
+                        </span>
                       </li>
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>Analytika, milníky a lokální uložení</span>
+                        <span>
+                          {t(
+                            'Analytika, milníky a lokální uložení',
+                            'Analytics, milestones & local storage'
+                          )}
+                        </span>
                       </li>
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>Export a import zálohy JSON</span>
+                        <span>
+                          {t('Export a import zálohy JSON', 'JSON backup export & import')}
+                        </span>
                       </li>
                     </ul>
                   </div>
@@ -368,46 +406,85 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                     <div className="flex items-baseline justify-between gap-2">
                       <h3 className="text-sm font-extrabold text-emerald-950 flex items-center gap-1.5">
                         <Crown className="w-4 h-4 text-emerald-600" />
-                        <span>Horský zápisník PRO</span>
+                        <span>{brandName} PRO</span>
                       </h3>
                       <div className="text-right">
                         <div className="text-base font-extrabold text-emerald-700 leading-none">
-                          {billingConfig.priceLifetimeCzk} Kč
+                          {isEn
+                            ? `€${billingConfig.priceLifetimeEur}`
+                            : `${billingConfig.priceLifetimeCzk} Kč`}
                         </div>
                         <div className="text-[10px] font-bold text-emerald-700/80 mt-0.5">
-                          ({billingConfig.priceLifetimeEur} €) · jednorázově
+                          {isEn
+                            ? `(${billingConfig.priceLifetimeCzk} CZK) · one-time`
+                            : `(${billingConfig.priceLifetimeEur} €) · jednorázově`}
                         </div>
                       </div>
                     </div>
                     <p className="text-[11px] text-emerald-800/80 mt-0.5 font-medium">
-                      Zaplatíte jednou, funguje doživotně · bez předplatného
+                      {t(
+                        'Zaplatíte jednou, funguje doživotně · bez předplatného',
+                        'Pay once, use forever · no subscription'
+                      )}
                     </p>
                     <ul className="mt-3 space-y-1.5 text-xs text-stone-800">
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                         <span>
-                          <strong>Neomezeně</strong> výšlapů i plánovaných tras
+                          {t(
+                            <>
+                              <strong>Neomezeně</strong> výšlapů i plánovaných tras
+                            </>,
+                            <>
+                              <strong>Unlimited</strong> logged hikes &amp; planned routes
+                            </>
+                          )}
                         </span>
                       </li>
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>Záloha a synchronizace na vlastní Google Disk</span>
+                        <span>
+                          {t(
+                            'Záloha a synchronizace na vlastní Google Disk',
+                            'Backup & sync to your private Google Drive'
+                          )}
+                        </span>
                       </li>
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>3D terénní pohled a průlet trasou</span>
+                        <span>
+                          {t(
+                            '3D terénní pohled a průlet trasou',
+                            '3D terrain view & animated route flyover'
+                          )}
+                        </span>
                       </li>
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>Zázemí na trase (ubytování, jídlo, parkování)</span>
+                        <span>
+                          {t(
+                            'Zázemí na trase (ubytování, jídlo, parkování)',
+                            'Trail services (stays, dining, parking)'
+                          )}
+                        </span>
                       </li>
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>Stahování offline mapových balíčků do hor</span>
+                        <span>
+                          {t(
+                            'Stahování offline mapových balíčků do hor',
+                            'Offline map tile packs for the mountains'
+                          )}
+                        </span>
                       </li>
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>Tisk, PDF kronika, Excel (XLSX) a notifikace</span>
+                        <span>
+                          {t(
+                            'Tisk, PDF kronika, Excel (XLSX) a notifikace',
+                            'Print, PDF chronicle, Excel (XLSX) & notifications'
+                          )}
+                        </span>
                       </li>
                     </ul>
                   </div>
@@ -425,7 +502,9 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                         className="flex-1 min-w-[200px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                       >
                         <Sparkles className="w-4 h-4" />
-                        <span>Vyzkoušet PRO na 7 dní zdarma</span>
+                        <span>
+                          {t('Vyzkoušet PRO na 7 dní zdarma', 'Try PRO free for 7 days')}
+                        </span>
                       </button>
                     )}
 
@@ -438,8 +517,9 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                       >
                         <Crown className="w-4 h-4 text-amber-400" />
                         <span>
-                          Koupit doživotní PRO ({billingConfig.priceLifetimeCzk} Kč /{' '}
-                          {billingConfig.priceLifetimeEur} €)
+                          {isEn
+                            ? `Buy Lifetime PRO (€${billingConfig.priceLifetimeEur} / ${billingConfig.priceLifetimeCzk} CZK)`
+                            : `Koupit doživotní PRO (${billingConfig.priceLifetimeCzk} Kč / ${billingConfig.priceLifetimeEur} €)`}
                         </span>
                         <ExternalLink className="w-3.5 h-3.5 opacity-80" />
                       </a>
@@ -454,7 +534,9 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-xs font-extrabold text-stone-800 flex items-center gap-1.5">
                         <KeyRound className="w-4 h-4 text-emerald-600" />
-                        <span>Aktivovat zakoupený licenční klíč</span>
+                        <span>
+                          {t('Aktivovat zakoupený licenční klíč', 'Activate purchased license key')}
+                        </span>
                       </div>
                     </div>
 
@@ -463,7 +545,7 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                         type="text"
                         value={licenseKeyInput}
                         onChange={(e) => setLicenseKeyInput(e.target.value)}
-                        placeholder="Zadejte váš licenční klíč"
+                        placeholder={t('Zadejte váš licenční klíč', 'Enter your license key')}
                         className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs font-mono text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
                         maxLength={128}
                       />
@@ -471,7 +553,7 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                         type="email"
                         value={emailInput}
                         onChange={(e) => setEmailInput(e.target.value)}
-                        placeholder="Váš e-mail (volitelné)"
+                        placeholder={t('Váš e-mail (volitelné)', 'Your email (optional)')}
                         className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
                         maxLength={200}
                       />
@@ -486,7 +568,9 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                       disabled={isActivating || isOffline}
                       className="w-full sm:w-auto px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-white text-xs font-bold transition-colors cursor-pointer"
                     >
-                      {isActivating ? 'Ověřuji klíč…' : 'Aktivovat doživotní PRO licenci'}
+                      {isActivating
+                        ? t('Ověřuji klíč…', 'Verifying key…')
+                        : t('Aktivovat doživotní PRO licenci', 'Activate lifetime PRO license')}
                     </button>
                   </form>
                 </div>
@@ -495,7 +579,9 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
               {/* Legal & Promo Video Quick Links Footer */}
               <div className="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span>Jednorázová platba · bez předplatného</span>
+                  <span>
+                    {t('Jednorázová platba · bez předplatného', 'One-time payment · no subscription')}
+                  </span>
                   {onOpenPromoVideo && (
                     <button
                       type="button"
@@ -506,7 +592,12 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                       className="inline-flex items-center gap-1 font-bold text-stone-800 hover:text-emerald-700 underline cursor-pointer"
                     >
                       <Film className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Přehrát / stáhnout promo video (MP4)</span>
+                      <span>
+                        {t(
+                          'Přehrát / stáhnout promo video (MP4)',
+                          'Watch / download promo video (MP4)'
+                        )}
+                      </span>
                     </button>
                   )}
                 </div>
@@ -515,7 +606,7 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                   onClick={() => setActiveTab('legal')}
                   className="font-semibold text-emerald-700 hover:text-emerald-800 underline cursor-pointer"
                 >
-                  Obchodní podmínky, GDPR a podpora
+                  {t('Obchodní podmínky, GDPR a podpora', 'Terms, Privacy & Support')}
                 </button>
               </div>
             </div>
@@ -528,13 +619,26 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
               <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200 flex items-start gap-3">
                 <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                 <div className="text-xs text-stone-700 leading-relaxed">
-                  <strong className="text-stone-900">Vaše data zůstávají jen u vás.</strong>{' '}
-                  Výšlapy, plánované trasy i profily účastníků jsou uloženy přímo v paměti vašeho
-                  zařízení (IndexedDB). Záloha na váš vlastní Google Disk vytváří jediný soubor{' '}
-                  <code className="px-1 py-0.5 rounded bg-stone-200/70 text-[11px] font-mono">
-                    horsky-zapisnik-zaloha.json
-                  </code>{' '}
-                  a aplikace nikdy nemá přístup k vašim ostatním souborům.
+                  {t(
+                    <>
+                      <strong className="text-stone-900">Vaše data zůstávají jen u vás.</strong>{' '}
+                      Výšlapy, plánované trasy i profily účastníků jsou uloženy přímo v paměti vašeho
+                      zařízení (IndexedDB). Záloha na váš vlastní Google Disk vytváří jediný soubor{' '}
+                      <code className="px-1 py-0.5 rounded bg-stone-200/70 text-[11px] font-mono">
+                        horsky-zapisnik-zaloha.json
+                      </code>{' '}
+                      a aplikace nikdy nemá přístup k vašim ostatním souborům.
+                    </>,
+                    <>
+                      <strong className="text-stone-900">Your data stays strictly yours.</strong>{' '}
+                      Hikes, planned routes, and participant profiles are stored locally on your
+                      device (IndexedDB). Google Drive backup creates a single file{' '}
+                      <code className="px-1 py-0.5 rounded bg-stone-200/70 text-[11px] font-mono">
+                        horsky-zapisnik-zaloha.json
+                      </code>{' '}
+                      and the app never has access to any other files in your Drive.
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -545,13 +649,16 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                   </div>
                   <div>
                     <h3 className="text-sm font-extrabold text-stone-900">
-                      Záloha na vlastní Google Disk je součástí PRO verze
+                      {t(
+                        'Záloha na vlastní Google Disk je součástí PRO verze',
+                        'Google Drive backup is included in PRO'
+                      )}
                     </h3>
                     <p className="text-xs text-stone-600 mt-1 max-w-md mx-auto">
-                      Vyzkoušejte 7denní PRO verzi zdarma nebo odemkněte doživotní licenci za
-                      jednorázových {billingConfig.priceLifetimeCzk} Kč (
-                      {billingConfig.priceLifetimeEur} €). Lokální JSON export a import zůstávají
-                      vždy zdarma.
+                      {t(
+                        `Vyzkoušejte 7denní PRO verzi zdarma nebo odemkněte doživotní licenci za jednorázových ${billingConfig.priceLifetimeCzk} Kč (${billingConfig.priceLifetimeEur} €). Lokální JSON export a import zůstávají vždy zdarma.`,
+                        `Try the 7-day PRO trial for free or unlock a lifetime license for a one-time €${billingConfig.priceLifetimeEur} (${billingConfig.priceLifetimeCzk} CZK). Local JSON export and import always remain free.`
+                      )}
                     </p>
                   </div>
                   <button
@@ -559,7 +666,7 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                     onClick={() => setActiveTab('license')}
                     className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer"
                   >
-                    Zobrazit možnosti PRO
+                    {t('Zobrazit možnosti PRO', 'View PRO options')}
                   </button>
                 </div>
               ) : (
@@ -569,14 +676,25 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                     <div className="p-5 rounded-xl border border-stone-200 bg-white text-center space-y-3">
                       {googleUser && !hasActiveDriveToken ? (
                         <div className="text-xs text-stone-600">
-                          Přihlášený účet <strong>{googleUser.email}</strong>. Z bezpečnostních
-                          důvodů se přístup k Google Disku drží pouze v operační paměti — pro zálohu
-                          nebo obnovení prosím potvrďte přihlášení:
+                          {t(
+                            <>
+                              Přihlášený účet <strong>{googleUser.email}</strong>. Z bezpečnostních
+                              důvodů se přístup k Google Disku drží pouze v operační paměti — pro zálohu
+                              nebo obnovení prosím potvrďte přihlášení:
+                            </>,
+                            <>
+                              Signed in as <strong>{googleUser.email}</strong>. For security, Google
+                              Drive access is kept in memory only — please confirm sign-in to back up
+                              or restore:
+                            </>
+                          )}
                         </div>
                       ) : (
                         <div className="text-xs text-stone-600">
-                          Připojte svůj Google účet pro ukládání a obnovování archívu mezi telefonem
-                          a počítačem.
+                          {t(
+                            'Připojte svůj Google účet pro ukládání a obnovování archívu mezi telefonem a počítačem.',
+                            'Connect your Google account to save and restore your archive between phone and desktop.'
+                          )}
                         </div>
                       )}
 
@@ -623,7 +741,10 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
 
                       {isOffline && (
                         <div className="text-[11px] text-amber-700 font-semibold">
-                          Pro připojení ke Google Disku vypněte offline režim.
+                          {t(
+                            'Pro připojení ke Google Disku vypněte offline režim.',
+                            'Turn off offline mode to connect to Google Drive.'
+                          )}
                         </div>
                       )}
                     </div>
@@ -637,7 +758,8 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                           </div>
                           <div className="min-w-0">
                             <div className="text-xs font-extrabold text-stone-900 truncate">
-                              {googleUser.displayName || 'Připojený Google účet'}
+                              {googleUser.displayName ||
+                                t('Připojený Google účet', 'Connected Google Account')}
                             </div>
                             <div className="text-[11px] text-emerald-800 truncate">
                               {googleUser.email}
@@ -651,10 +773,13 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                             disabled={isDriveBusy || isOffline}
                             onClick={() => void onRefreshDriveStatus()}
                             className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-stone-50 border border-stone-200 text-stone-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                            title="Zkontrolovat zálohu na Google Disku"
+                            title={t(
+                              'Zkontrolovat zálohu na Google Disku',
+                              'Check backup on Google Drive'
+                            )}
                           >
                             <RefreshCw className={`w-3.5 h-3.5 ${isDriveBusy ? 'animate-spin' : ''}`} />
-                            <span>Obnovit stav</span>
+                            <span>{t('Obnovit stav', 'Refresh')}</span>
                           </button>
                           <button
                             type="button"
@@ -663,7 +788,7 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                             className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-red-50 border border-stone-200 text-stone-600 hover:text-red-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                           >
                             <LogOut className="w-3.5 h-3.5" />
-                            <span>Odhlásit</span>
+                            <span>{t('Odhlásit', 'Sign out')}</span>
                           </button>
                         </div>
                       </div>
@@ -672,16 +797,17 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                       <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
                         <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 flex items-center gap-1.5">
                           <HardDrive className="w-3.5 h-3.5" />
-                          <span>Stav zálohy na Google Disku</span>
+                          <span>{t('Stav zálohy na Google Disku', 'Google Drive backup status')}</span>
                         </div>
                         {driveBackupInfo ? (
                           <div className="text-xs text-stone-700 space-y-0.5">
                             <div>
-                              Soubor: <strong className="font-mono">{driveBackupInfo.name}</strong>
+                              {t('Soubor:', 'File:')}{' '}
+                              <strong className="font-mono">{driveBackupInfo.name}</strong>
                             </div>
                             <div>
-                              Poslední záloha:{' '}
-                              <strong>{formatCzechDateTime(driveBackupInfo.modifiedTime)}</strong>
+                              {t('Poslední záloha:', 'Last backup:')}{' '}
+                              <strong>{formatDateTime(driveBackupInfo.modifiedTime, locale)}</strong>
                               {driveBackupInfo.size
                                 ? ` · ${formatSizeBytes(driveBackupInfo.size)}`
                                 : ''}
@@ -689,8 +815,16 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                           </div>
                         ) : (
                           <div className="text-xs text-stone-500">
-                            Na vašem Google Disku zatím nebyla nalezena žádná záloha. Kliknutím na{' '}
-                            <strong>Uložit zálohu</strong> vytvoříte první zálohu.
+                            {t(
+                              <>
+                                Na vašem Google Disku zatím nebyla nalezena žádná záloha. Kliknutím na{' '}
+                                <strong>Uložit zálohu</strong> vytvoříte první zálohu.
+                              </>,
+                              <>
+                                No backup file was found on your Google Drive yet. Click{' '}
+                                <strong>Save Backup to Google Drive</strong> to create your first one.
+                              </>
+                            )}
                           </div>
                         )}
                       </div>
@@ -704,7 +838,7 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                           className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold transition-colors cursor-pointer"
                         >
                           <UploadCloud className="w-4 h-4" />
-                          <span>Uložit zálohu na Google Disk</span>
+                          <span>{t('Uložit zálohu na Google Disk', 'Save Backup to Google Drive')}</span>
                         </button>
 
                         <button
@@ -714,7 +848,7 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                           className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-stone-100 disabled:opacity-40 text-stone-800 border border-stone-300 text-xs font-bold transition-colors cursor-pointer"
                         >
                           <DownloadCloud className="w-4 h-4 text-indigo-600" />
-                          <span>Obnovit z Google Disku</span>
+                          <span>{t('Obnovit z Google Disku', 'Restore from Google Drive')}</span>
                         </button>
                       </div>
                     </>
@@ -727,52 +861,91 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
           {/* TAB 3: LEGAL, GDPR & SUPPORT (CZ/EU) */}
           {activeTab === 'legal' && (
             <div className="space-y-4 text-xs text-stone-700 leading-relaxed">
-              {/* 1. Obchodní podmínky */}
+              {/* 1. Terms */}
               <section className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
                 <h3 className="text-sm font-extrabold text-stone-900 flex items-center gap-2">
                   <FileText className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Obchodní podmínky (Digitální obsah)</span>
+                  <span>
+                    {t('Obchodní podmínky (Digitální obsah)', 'Terms of Use (Digital Content)')}
+                  </span>
                 </h3>
-                <p>
-                  <strong>Předmět licence:</strong> Zakoupením licence{' '}
-                  <strong>Horský zápisník PRO</strong> získává uživatel nevýhradní licenci k
-                  používání prémiových funkcí webové a PWA aplikace za jednorázovou cenu{' '}
-                  <strong>
-                    {billingConfig.priceLifetimeCzk} Kč (ekvivalent {billingConfig.priceLifetimeEur}{' '}
-                    €)
-                  </strong>
-                  . Cena je konečná a nezahrnuje žádné opakované předplatné.
-                </p>
-                <p>
-                  <strong>Rozsah doživotní licence a trvalý offline provoz:</strong> Doživotní
-                  licencí se rozumí právo užívat aplikaci <em>Horský zápisník</em> (řada v4.x) po
-                  celou dobu jejího provozu bez jakýchkoli dalších pravidelných poplatků. Aplikace
-                  je navržena jako samostatná <em>Local-first PWA</em> — po instalaci do zařízení
-                  (telefonu či počítače) a aktivaci klíče funguje plně autonomně přímo ze zařízení
-                  uživatele včetně kompletního exportu dat (JSON/XLSX), a není tak závislá na
-                  trvalém provozu centrálního serveru či konkrétní internetové domény.
-                </p>
-                <p>
-                  <strong>Dodání a aktivace:</strong> Po dokončení platby je uživateli elektronicky
-                  doručen licenční klíč, kterým odemkne PRO funkce přímo v aplikaci v sekci{' '}
-                  <em>Licence &amp; PRO</em>.
-                </p>
-                <p>
-                  <strong>Odstoupení od smlouvy (ČR/EU):</strong> V souladu s § 1837 písm. l)
-                  občanského zákoníku (zák. č. 89/2012 Sb.) bere spotřebitel na vědomí, že aktivací
-                  digitálního obsahu (licenčního klíče) před uplynutím 14denní lhůty zaniká právo na
-                  odstoupení od smlouvy. Pro nezávazné ověření funkčnosti před nákupem je k dispozici
-                  bezplatná verze <em>Start</em> i 7denní zkušební verze PRO zdarma bez zadání
-                  platební karty.
-                </p>
+                {isEn ? (
+                  <>
+                    <p>
+                      <strong>License scope:</strong> Purchasing a{' '}
+                      <strong>Mountain Journal PRO</strong> license grants a non-exclusive license to
+                      use the premium features of the web and PWA application for a one-time fee of{' '}
+                      <strong>
+                        €{billingConfig.priceLifetimeEur} ({billingConfig.priceLifetimeCzk} CZK)
+                      </strong>
+                      . The price is final with no recurring subscription.
+                    </p>
+                    <p>
+                      <strong>Lifetime license &amp; permanent offline operation:</strong> A lifetime
+                      license covers use of <em>Mountain Journal</em> (v4.x series) throughout its
+                      operation with no additional recurring fees. The app is built as a standalone{' '}
+                      <em>Local-first PWA</em> — once installed on your phone or computer and
+                      activated, it runs autonomously on your device including full data export
+                      (JSON/XLSX), independent of any central server.
+                    </p>
+                    <p>
+                      <strong>Delivery &amp; activation:</strong> After payment, a license key is
+                      delivered electronically and unlocks PRO features directly in the{' '}
+                      <em>License &amp; PRO</em> tab.
+                    </p>
+                    <p>
+                      <strong>EU right of withdrawal:</strong> Under EU consumer law for digital
+                      content, activating the license key before the 14-day withdrawal period expires
+                      waives the right of withdrawal. A free <em>Start</em> tier and a 7-day no-card
+                      PRO trial are provided to test all features before buying.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      <strong>Předmět licence:</strong> Zakoupením licence{' '}
+                      <strong>Horský zápisník PRO</strong> získává uživatel nevýhradní licenci k
+                      používání prémiových funkcí webové a PWA aplikace za jednorázovou cenu{' '}
+                      <strong>
+                        {billingConfig.priceLifetimeCzk} Kč (ekvivalent{' '}
+                        {billingConfig.priceLifetimeEur} €)
+                      </strong>
+                      . Cena je konečná a nezahrnuje žádné opakované předplatné.
+                    </p>
+                    <p>
+                      <strong>Rozsah doživotní licence a trvalý offline provoz:</strong> Doživotní
+                      licencí se rozumí právo užívat aplikaci <em>Horský zápisník</em> (řada v4.x) po
+                      celou dobu jejího provozu bez jakýchkoli dalších pravidelných poplatků. Aplikace
+                      je navržena jako samostatná <em>Local-first PWA</em> — po instalaci do zařízení
+                      (telefonu či počítače) a aktivaci klíče funguje plně autonomně přímo ze zařízení
+                      uživatele včetně kompletního exportu dat (JSON/XLSX), a není tak závislá na
+                      trvalém provozu centrálního serveru či konkrétní internetové domény.
+                    </p>
+                    <p>
+                      <strong>Dodání a aktivace:</strong> Po dokončení platby je uživateli elektronicky
+                      doručen licenční klíč, kterým odemkne PRO funkce přímo v aplikaci v sekci{' '}
+                      <em>Licence &amp; PRO</em>.
+                    </p>
+                    <p>
+                      <strong>Odstoupení od smlouvy (ČR/EU):</strong> V souladu s § 1837 písm. l)
+                      občanského zákoníku (zák. č. 89/2012 Sb.) bere spotřebitel na vědomí, že aktivací
+                      digitálního obsahu (licenčního klíče) před uplynutím 14denní lhůty zaniká právo na
+                      odstoupení od smlouvy. Pro nezávazné ověření funkčnosti před nákupem je k dispozici
+                      bezplatná verze <em>Start</em> i 7denní zkušební verze PRO zdarma bez zadání
+                      platební karty.
+                    </p>
+                  </>
+                )}
                 {(billingConfig.operatorName ||
                   billingConfig.operatorIco ||
                   billingConfig.operatorAddress) && (
                   <div className="pt-2 border-t border-stone-200/80 text-[11px] text-stone-600">
-                    <strong>Provozovatel:</strong>{' '}
+                    <strong>{t('Provozovatel:', 'Operator:')}</strong>{' '}
                     {[
                       billingConfig.operatorName,
-                      billingConfig.operatorIco ? `IČO: ${billingConfig.operatorIco}` : '',
+                      billingConfig.operatorIco
+                        ? `${t('IČO', 'Reg. ID')}: ${billingConfig.operatorIco}`
+                        : '',
                       billingConfig.operatorAddress,
                     ]
                       .filter(Boolean)
@@ -781,72 +954,120 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                 )}
               </section>
 
-              {/* 2. GDPR / Ochrana osobních údajů */}
+              {/* 2. GDPR / Privacy Policy */}
               <section className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
                 <h3 className="text-sm font-extrabold text-stone-900 flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Zásady ochrany osobních údajů (GDPR)</span>
+                  <span>
+                    {t('Zásady ochrany osobních údajů (GDPR)', 'Privacy Policy (GDPR)')}
+                  </span>
                 </h3>
-                <ul className="space-y-1.5 list-disc pl-4">
-                  <li>
-                    <strong>Lokální ukládání (Local-first):</strong> Veškeré výšlapy, GPX trasy,
-                    poznámky, plánované trasy a profily účastníků jsou uloženy výhradně v paměti
-                    vašeho zařízení (IndexedDB). Provozovatel k těmto datům nemá žádný přístup a
-                    neukládá je na vlastním serveru.
-                  </li>
-                  <li>
-                    <strong>Záloha na váš Google Disk:</strong> Pokud dobrovolně připojíte svůj
-                    Google účet, aplikace žádá pouze o minimální oprávnění{' '}
-                    <code className="px-1 py-0.5 rounded bg-stone-200/70 font-mono text-[11px]">
-                      drive.file
-                    </code>{' '}
-                    pro práci s jediným záložním souborem{' '}
-                    <code className="px-1 py-0.5 rounded bg-stone-200/70 font-mono text-[11px]">
-                      horsky-zapisnik-zaloha.json
-                    </code>
-                    . Přístupový token je držen výhradně v operační paměti prohlížeče a při
-                    odhlášení nebo zavření stránky zaniká.
-                  </li>
-                  <li>
-                    <strong>Ověření licenčního klíče:</strong> Při aktivaci licence se odesílá
-                    pouze zadaný licenční klíč (případně dobrovolný e-mail) za účelem ověření jeho
-                    platnosti.
-                  </li>
-                  <li>
-                    <strong>Mapové podklady třetích stran:</strong> Při online prohlížení map a
-                    vyhledávání zázemí na trase prohlížeč načítá mapové dlaždice a body zájmu přímo
-                    od veřejných poskytovatelů (OpenFreeMap, OpenStreetMap/Overpass, AWS Terrain
-                    Tiles, EOX Sentinel-2).
-                  </li>
-                  <li>
-                    <strong>Anonymní statistika spuštění (GoatCounter):</strong> Pro zjištění
-                    celkového počtu návštěv aplikace využíváme bezcookies nástroj GoatCounter, který
-                    neukládá sledovací cookies ani osobní údaje a nesleduje uživatele napříč weby.
-                  </li>
-                  <li>
-                    <strong>Vaše práva podle GDPR (EU 2016/679):</strong> Svá data máte plně pod
-                    kontrolou — můžete je kdykoli exportovat (JSON/XLSX), upravit nebo trvale smazat
-                    přímo v aplikaci, vymazáním dat prohlížeče či odstraněním záložního souboru ze
-                    svého Google Disku.
-                  </li>
-                </ul>
+                {isEn ? (
+                  <ul className="space-y-1.5 list-disc pl-4">
+                    <li>
+                      <strong>Local-first storage:</strong> All hikes, GPX tracks, notes, planned
+                      routes, and participant profiles are stored exclusively in your device storage
+                      (IndexedDB). The operator has no access to your data and does not store it on
+                      any server.
+                    </li>
+                    <li>
+                      <strong>Google Drive backup:</strong> If you optionally connect your Google
+                      account, the app requests only the minimal{' '}
+                      <code className="px-1 py-0.5 rounded bg-stone-200/70 font-mono text-[11px]">
+                        drive.file
+                      </code>{' '}
+                      scope for a single backup file{' '}
+                      <code className="px-1 py-0.5 rounded bg-stone-200/70 font-mono text-[11px]">
+                        horsky-zapisnik-zaloha.json
+                      </code>
+                      . Access tokens are held only in browser memory and cleared on sign-out or tab
+                      close.
+                    </li>
+                    <li>
+                      <strong>License verification:</strong> Only the entered license key (and
+                      optional email) is transmitted during activation to verify validity.
+                    </li>
+                    <li>
+                      <strong>Third-party map tiles:</strong> When viewing online maps or searching
+                      trail services, your browser fetches tiles and POIs directly from public
+                      providers (OpenFreeMap, OpenStreetMap/Overpass, AWS Terrain Tiles, EOX
+                      Sentinel-2).
+                    </li>
+                    <li>
+                      <strong>Anonymous visit counter (GoatCounter):</strong> We use privacy-friendly,
+                      cookieless GoatCounter solely to count aggregate visits without tracking
+                      cookies or personal data.
+                    </li>
+                    <li>
+                      <strong>Your GDPR rights (EU 2016/679):</strong> You remain in complete control
+                      of your data — export (JSON/XLSX), edit, or permanently delete it anytime in
+                      the app, via browser storage, or by deleting the backup file from Google Drive.
+                    </li>
+                  </ul>
+                ) : (
+                  <ul className="space-y-1.5 list-disc pl-4">
+                    <li>
+                      <strong>Lokální ukládání (Local-first):</strong> Veškeré výšlapy, GPX trasy,
+                      poznámky, plánované trasy a profily účastníků jsou uloženy výhradně v paměti
+                      vašeho zařízení (IndexedDB). Provozovatel k těmto datům nemá žádný přístup a
+                      neukládá je na vlastním serveru.
+                    </li>
+                    <li>
+                      <strong>Záloha na váš Google Disk:</strong> Pokud dobrovolně připojíte svůj
+                      Google účet, aplikace žádá pouze o minimální oprávnění{' '}
+                      <code className="px-1 py-0.5 rounded bg-stone-200/70 font-mono text-[11px]">
+                        drive.file
+                      </code>{' '}
+                      pro práci s jediným záložním souborem{' '}
+                      <code className="px-1 py-0.5 rounded bg-stone-200/70 font-mono text-[11px]">
+                        horsky-zapisnik-zaloha.json
+                      </code>
+                      . Přístupový token je držen výhradně v operační paměti prohlížeče a při
+                      odhlášení nebo zavření stránky zaniká.
+                    </li>
+                    <li>
+                      <strong>Ověření licenčního klíče:</strong> Při aktivaci licence se odesílá
+                      pouze zadaný licenční klíč (případně dobrovolný e-mail) za účelem ověření jeho
+                      platnosti.
+                    </li>
+                    <li>
+                      <strong>Mapové podklady třetích stran:</strong> Při online prohlížení map a
+                      vyhledávání zázemí na trase prohlížeč načítá mapové dlaždice a body zájmu přímo
+                      od veřejných poskytovatelů (OpenFreeMap, OpenStreetMap/Overpass, AWS Terrain
+                      Tiles, EOX Sentinel-2).
+                    </li>
+                    <li>
+                      <strong>Anonymní statistika spuštění (GoatCounter):</strong> Pro zjištění
+                      celkového počtu návštěv aplikace využíváme bezcookies nástroj GoatCounter, který
+                      neukládá sledovací cookies ani osobní údaje a nesleduje uživatele napříč weby.
+                    </li>
+                    <li>
+                      <strong>Vaše práva podle GDPR (EU 2016/679):</strong> Svá data máte plně pod
+                      kontrolou — můžete je kdykoli exportovat (JSON/XLSX), upravit nebo trvale smazat
+                      přímo v aplikaci, vymazáním dat prohlížeče či odstraněním záložního souboru ze
+                      svého Google Disku.
+                    </li>
+                  </ul>
+                )}
               </section>
 
-              {/* 3. Kontakt a technická podpora */}
+              {/* 3. Support */}
               <section className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
                 <h3 className="text-sm font-extrabold text-emerald-950 flex items-center gap-2">
                   <Mail className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Technická podpora a reklamace</span>
+                  <span>{t('Technická podpora a reklamace', 'Technical Support & Assistance')}</span>
                 </h3>
                 <p className="text-emerald-950/90">
-                  Potřebujete poradit s aktivací licenčního klíče, přenosem dat mezi zařízeními nebo
-                  uplatnit reklamaci? Napište nám a uveďte e-mail použitý při nákupu.
+                  {t(
+                    'Potřebujete poradit s aktivací licenčního klíče, přenosem dat mezi zařízeními nebo uplatnit reklamaci? Napište nám a uveďte e-mail použitý při nákupu.',
+                    'Need help activating your license key, transferring data between devices, or have a question? Send us an email and include the email address used for purchase.'
+                  )}
                 </p>
                 {billingConfig.supportEmail ? (
                   <div className="pt-1">
                     <a
                       href={`mailto:${billingConfig.supportEmail}?subject=${encodeURIComponent(
-                        'Horský zápisník PRO – Podpora'
+                        `${brandName} PRO – ${t('Podpora', 'Support')}`
                       )}`}
                       className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
                     >
@@ -856,7 +1077,10 @@ export const AccountLicenseModal: React.FC<AccountLicenseModalProps> = ({
                   </div>
                 ) : (
                   <div className="text-[11px] text-emerald-900/75 bg-white/80 border border-emerald-200/80 rounded-lg px-3 py-2">
-                    Kontaktní e-mail podpory bude doplněn provozovatelem před zahájením prodeje.
+                    {t(
+                      'Kontaktní e-mail podpory bude doplněn provozovatelem před zahájením prodeje.',
+                      'Support contact email will be added by the operator before launch.'
+                    )}
                   </div>
                 )}
               </section>

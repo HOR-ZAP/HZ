@@ -36,6 +36,7 @@ import {
 } from '../utils/gpxParser';
 import { createCustomMapaTileLayer } from '../utils/customMapLayer';
 import { MapSettingsControl } from './MapSettingsControl';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface PlannedRoutesViewProps {
   plannedRoutes: PlannedRoute[];
@@ -80,6 +81,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
   onSavePlannedRoute,
   onDeletePlannedRoute,
 }) => {
+  const { t, lang, isEn, locale, brandName, logoDataUrl } = useLanguage();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const polylinesLayerRef = useRef<L.LayerGroup>(L.layerGroup());
@@ -164,7 +166,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
     setGpxName(
       route.gpxName ||
         firstPart?.gpxName ||
-        (getRouteCoordinates(route).length > 0 ? 'Uložená GPX trasa' : '')
+        (getRouteCoordinates(route).length > 0 ? t('Uložená GPX trasa', 'Saved GPX route') : '')
     );
     setGpxCoords(getRouteCoordinates(route));
     setFormError(null);
@@ -193,7 +195,12 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
       const xmlString = event.target?.result as string;
       const coords = parseGpxXml(xmlString);
       if (!coords || coords.length === 0) {
-        setFormError('Vybraný GPX soubor neobsahuje žádné souřadnice trasy.');
+        setFormError(
+          t(
+            'Vybraný GPX soubor neobsahuje žádné souřadnice trasy.',
+            'The selected GPX file does not contain any route coordinates.'
+          )
+        );
         return;
       }
 
@@ -232,10 +239,15 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
     const finalName =
       name.trim() ||
       (gpxName ? gpxName.replace(/\.gpx$/i, '') : '') ||
-      `Plánovaná trasa ${plannedRoutes.length + 1}`;
+      `${t('Plánovaná trasa', 'Planned route')} ${plannedRoutes.length + 1}`;
 
     if (!mapLink.trim() && gpxCoords.length === 0 && !gpxData) {
-      setFormError('Zadejte alespoň odkaz na mapu nebo nahrajte GPX soubor.');
+      setFormError(
+        t(
+          'Zadejte alespoň odkaz na mapu nebo nahrajte GPX soubor.',
+          'Please enter a map link or upload a GPX file.'
+        )
+      );
       return;
     }
 
@@ -459,7 +471,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
         });
 
         mainLine.bindPopup(
-          `<b>${route.name}</b><br>Plánovaná délka: ${route.distance || '-'} km${
+          `<b>${route.name}</b><br>${t('Plánovaná délka:', 'Planned distance:')} ${route.distance || '-'} km${
             route.note ? `<br><span style="color:#64748b">${route.note}</span>` : ''
           }`
         );
@@ -517,7 +529,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
         maxZoom: 15,
       });
     }
-  }, [plannedRoutes, selectedRouteId, hiddenRoutes, routeColorMap]);
+  }, [plannedRoutes, selectedRouteId, hiddenRoutes, routeColorMap, lang]);
 
   // Shared Elevation Profile Chart Pointer / Touch Updater
   const updateChartHoverByClientX = (clientX: number, rect: DOMRect) => {
@@ -626,8 +638,10 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                 <Compass className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="font-bold text-sm tracking-tight">Plánované trasy</h2>
-                <p className="text-[10px] text-emerald-100">Zjednodušený zápisník a mapa</p>
+                <h2 className="font-bold text-sm tracking-tight">{t('Plánované trasy', 'Planned Routes')}</h2>
+                <p className="text-[10px] text-emerald-100">
+                  {t('Zjednodušený zápisník a mapa', 'Quick route planner & map')}
+                </p>
               </div>
             </div>
             <button
@@ -651,12 +665,12 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                 {editingId ? (
                   <>
                     <Pencil className="w-3.5 h-3.5 text-amber-600" />
-                    <span>Upravit plánovanou trasu</span>
+                    <span>{t('Upravit plánovanou trasu', 'Edit planned route')}</span>
                   </>
                 ) : (
                   <>
                     <Plus className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Nová plánovaná trasa</span>
+                    <span>{t('Nová plánovaná trasa', 'New planned route')}</span>
                   </>
                 )}
               </h3>
@@ -666,7 +680,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                   onClick={resetForm}
                   className="text-[10px] font-bold text-rose-600 hover:text-rose-700 underline cursor-pointer"
                 >
-                  Zrušit
+                  {t('Zrušit', 'Cancel')}
                 </button>
               )}
             </div>
@@ -680,13 +694,13 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
             {/* Route Name */}
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                Název trasy (nepovinné u GPX)
+                {t('Název trasy (nepovinné u GPX)', 'Route name (optional with GPX)')}
               </label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="např. Přechod Jeseníků..."
+                placeholder={t('např. Přechod Jeseníků...', 'e.g. Ridge Traverse...')}
                 className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 font-medium outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
               />
             </div>
@@ -694,7 +708,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
             {/* Map Link */}
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                Odkaz na mapu (Mapy.cz / Mapy.com)
+                {t('Odkaz na mapu (Mapy.cz / Mapy.com)', 'Map link (Mapy.cz / Mapy.com)')}
               </label>
               <div className="relative">
                 <LinkIcon className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -712,7 +726,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
             <div className="grid grid-cols-[1fr_90px] gap-2 items-end">
               <div className="min-w-0">
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 truncate">
-                  GPX soubor trasy
+                  {t('GPX soubor trasy', 'Route GPX file')}
                 </label>
                 <input
                   ref={gpxFileInputRef}
@@ -727,7 +741,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                     <div className="flex items-center gap-1 text-emerald-800 font-semibold truncate pr-1">
                       <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                       <span className="truncate text-[11px]" title={gpxName}>
-                        {gpxName || 'GPX načteno'}
+                        {gpxName || t('GPX načteno', 'GPX loaded')}
                       </span>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
@@ -736,7 +750,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                         onClick={() => gpxFileInputRef.current?.click()}
                         className="text-[10px] font-bold text-emerald-700 hover:text-emerald-900 bg-white px-1.5 py-0.5 rounded border border-emerald-200 cursor-pointer"
                       >
-                        Změnit
+                        {t('Změnit', 'Change')}
                       </button>
                       <button
                         type="button"
@@ -746,7 +760,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                           setGpxCoords([]);
                         }}
                         className="text-rose-600 hover:text-rose-800 p-0.5 cursor-pointer"
-                        title="Odebrat GPX"
+                        title={t('Odebrat GPX', 'Remove GPX')}
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -759,14 +773,14 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                     className="h-9 w-full bg-white hover:bg-emerald-50/60 border border-dashed border-emerald-300 text-emerald-700 rounded-xl px-2.5 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer truncate"
                   >
                     <FileUp className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span className="truncate">Nahrát GPX</span>
+                    <span className="truncate">{t('Nahrát GPX', 'Upload GPX')}</span>
                   </button>
                 )}
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                  Délka (km)
+                  {t('Délka (km)', 'Distance (km)')}
                 </label>
                 <input
                   type="number"
@@ -784,13 +798,16 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
             <div>
               <label className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                 <FileText className="w-3 h-3 text-slate-400" />
-                <span>Poznámka</span>
+                <span>{t('Poznámka', 'Note')}</span>
               </label>
               <textarea
                 rows={3}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Chata, parkování, zajímavosti po cestě..."
+                placeholder={t(
+                  'Chata, parkování, zajímavosti po cestě...',
+                  'Mountain hut, parking, points of interest along the way...'
+                )}
                 className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 resize-y"
               />
             </div>
@@ -804,10 +821,10 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
               <Plus className="w-4 h-4" />
               <span>
                 {isSaving
-                  ? 'Ukládám...'
+                  ? t('Ukládám...', 'Saving...')
                   : editingId
-                  ? 'Uložit změny trasy'
-                  : 'Přidat do plánovaných tras'}
+                  ? t('Uložit změny trasy', 'Save route changes')
+                  : t('Přidat do plánovaných tras', 'Add to planned routes')}
               </span>
             </button>
           </form>
@@ -815,36 +832,44 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
           {/* Statistics Box */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
-              <span>Souhrn plánů</span>
+              <span>{t('Souhrn plánů', 'Plans Summary')}</span>
               <Mountain className="w-3.5 h-3.5 text-emerald-600" />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div className="bg-white p-2.5 rounded-xl border border-slate-200/60 shadow-2xs">
-                <span className="text-[10px] text-slate-500 block font-medium">Plánované trasy</span>
+                <span className="text-[10px] text-slate-500 block font-medium">
+                  {t('Plánované trasy', 'Planned routes')}
+                </span>
                 <div className="text-base font-bold text-slate-900 mt-0.5">{stats.count}</div>
               </div>
 
               <div className="bg-white p-2.5 rounded-xl border border-slate-200/60 shadow-2xs">
-                <span className="text-[10px] text-slate-500 block font-medium">Celková délka</span>
+                <span className="text-[10px] text-slate-500 block font-medium">
+                  {t('Celková délka', 'Total distance')}
+                </span>
                 <div className="text-base font-bold text-emerald-600 mt-0.5">
                   {stats.totalDistance.toFixed(1)} km
                 </div>
               </div>
 
               <div className="bg-white p-2.5 rounded-xl border border-slate-200/60 shadow-2xs">
-                <span className="text-[10px] text-slate-500 block font-medium">Nastoupáno</span>
+                <span className="text-[10px] text-slate-500 block font-medium">
+                  {t('Nastoupáno', 'Ascent')}
+                </span>
                 <div className="text-sm font-bold text-rose-600 mt-0.5 flex items-center gap-1">
                   <TrendingUp className="w-3.5 h-3.5" />
-                  <span>{stats.totalAscent.toLocaleString('cs-CZ')} m</span>
+                  <span>{stats.totalAscent.toLocaleString(locale)} m</span>
                 </div>
               </div>
 
               <div className="bg-white p-2.5 rounded-xl border border-slate-200/60 shadow-2xs">
-                <span className="text-[10px] text-slate-500 block font-medium">Sestoupáno</span>
+                <span className="text-[10px] text-slate-500 block font-medium">
+                  {t('Sestoupáno', 'Descent')}
+                </span>
                 <div className="text-sm font-bold text-sky-600 mt-0.5 flex items-center gap-1">
                   <TrendingDown className="w-3.5 h-3.5" />
-                  <span>{stats.totalDescent.toLocaleString('cs-CZ')} m</span>
+                  <span>{stats.totalDescent.toLocaleString(locale)} m</span>
                 </div>
               </div>
             </div>
@@ -853,12 +878,15 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
           {/* Small Logo & Motto */}
           <div className="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3 flex items-center gap-3 shadow-2xs">
             <img
-              src={`${import.meta.env.BASE_URL}assets/aistudio/logo_55070224.png`}
-              alt="Horské logo"
-              className="w-12 h-12 object-contain shrink-0 select-none mix-blend-multiply"
+              src={isEn ? logoDataUrl : `${import.meta.env.BASE_URL}assets/aistudio/logo_55070224.png`}
+              alt={`${brandName} logo`}
+              className={`w-12 h-12 object-contain shrink-0 select-none ${isEn ? 'rounded-full' : 'mix-blend-multiply'}`}
             />
             <p className="text-[11px] font-extrabold uppercase tracking-wide text-slate-700 leading-snug">
-              KDYŽ NEMÁŠ CESTU, NEMŮŽEŠ ZTRATIT CÍL
+              {t(
+                'KDYŽ NEMÁŠ CESTU, NEMŮŽEŠ ZTRATIT CÍL',
+                'WHEN YOU HAVE NO PATH, YOU CANNOT LOSE YOUR GOAL'
+              )}
             </p>
           </div>
         </div>
@@ -866,23 +894,25 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
 
       {/* CENTER MAP CONTAINER */}
       <main className="flex-1 w-full h-full relative">
-        {/* Mobile Top-Right Action Button: Plánované trasy */}
+        {/* Mobile Top-Right Action Button */}
         <div className="md:hidden absolute top-3 right-3 z-[550]">
           <button
             type="button"
             onClick={() => setRightSidebarOpen(true)}
             className="bg-emerald-600 hover:bg-emerald-700 text-white h-10 px-3.5 rounded-xl shadow-lg font-bold text-xs flex items-center gap-1.5 border border-emerald-500 active:scale-95 transition-all"
-            title="Otevřít seznam plánovaných tras"
+            title={t('Otevřít seznam plánovaných tras', 'Open planned routes list')}
           >
             <Layers className="w-4 h-4 shrink-0" />
-            <span>Trasy ({plannedRoutes.length})</span>
+            <span>
+              {t('Trasy', 'Routes')} ({plannedRoutes.length})
+            </span>
           </button>
         </div>
 
         {/* 2D Leaflet Map Div */}
         <div ref={mapContainerRef} className="w-full h-full" />
 
-        {/* Map Settings Control (icon-only) + Center All Planned Routes icon + Mobile Nová trasa icon */}
+        {/* Map Settings Control */}
         <MapSettingsControl
           className="top-3 left-3 md:top-4 md:left-4"
           onCenterAllRoutes={() => {
@@ -914,15 +944,15 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
               type="button"
               onClick={() => setLeftSidebarOpen(true)}
               className="md:hidden w-10 h-10 flex items-center justify-center rounded-xl shadow-lg border transition-all backdrop-blur-md cursor-pointer bg-white/95 hover:bg-white text-slate-800 hover:text-emerald-700 border-slate-200/90 hover:border-slate-300 active:scale-95"
-              title="Přidat novou plánovanou trasu"
-              aria-label="Přidat novou plánovanou trasu"
+              title={t('Přidat novou plánovanou trasu', 'Add new planned route')}
+              aria-label={t('Přidat novou plánovanou trasu', 'Add new planned route')}
             >
               <Plus className="w-4 h-4 text-emerald-600 shrink-0" />
             </button>
           }
         />
 
-        {/* Selected Planned Route Floating Bar (Top Center - clean, non-clipping layout on mobile) */}
+        {/* Selected Planned Route Floating Bar */}
         {selectedRoute && (
           <div className="absolute top-15 sm:top-4 left-1/2 -translate-x-1/2 z-[600] bg-white/95 backdrop-blur-md px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl shadow-xl border border-slate-200 flex flex-col sm:flex-row items-center gap-1 sm:gap-2 w-[calc(100%-20px)] sm:w-auto max-w-[95%]">
             <div className="flex items-center gap-1.5 max-w-[90%] sm:max-w-[260px]">
@@ -940,7 +970,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                 type="button"
                 onClick={() => onOpen3D?.()}
                 className="bg-slate-900 hover:bg-emerald-700 text-white border border-slate-700 px-2 py-1 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-extrabold flex items-center gap-1 shadow-2xs cursor-pointer transition-all shrink-0"
-                title="Zobrazit vybranou plánovanou trasu ve 3D"
+                title={t('Zobrazit vybranou plánovanou trasu ve 3D', 'View selected planned route in 3D')}
               >
                 <Mountain className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span>3D</span>
@@ -958,7 +988,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                   className="bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-1 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 shadow-2xs shrink-0"
                 >
                   <ExternalLink className="w-3 h-3 shrink-0" />
-                  <span>Mapa</span>
+                  <span>{t('Mapa', 'Map')}</span>
                 </a>
               )}
 
@@ -967,13 +997,13 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                 className="bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 px-2 py-1 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 shadow-2xs cursor-pointer shrink-0"
               >
                 <Pencil className="w-3 h-3 shrink-0" />
-                <span>Upravit</span>
+                <span>{t('Upravit', 'Edit')}</span>
               </button>
 
               <button
                 onClick={() => setSelectedRouteId(null)}
                 className="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
-                title="Zrušit výběr"
+                title={t('Zrušit výběr', 'Clear selection')}
               >
                 <X className="w-3.5 h-3.5 shrink-0" />
               </button>
@@ -981,7 +1011,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
           </div>
         )}
 
-        {/* Elevation Profile Panel (Bottom - 40% smaller on mobile) */}
+        {/* Elevation Profile Panel */}
         {elevationData && (
           <div className="absolute bottom-2 sm:bottom-3 left-2.5 right-2.5 md:left-6 md:right-6 z-[500] bg-white/95 backdrop-blur-md rounded-xl sm:rounded-2xl px-2.5 py-1.5 sm:px-4 sm:py-2.5 shadow-2xl border border-slate-200/90 text-xs transition-all select-none">
             <div className="flex items-start sm:items-center justify-between gap-2 mb-1 sm:mb-1.5">
@@ -991,20 +1021,24 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                 </div>
                 <div className="min-w-0 flex-1">
                   <h4 className="font-bold text-slate-900 truncate text-[11px] sm:text-sm leading-tight">
-                    Výškový profil: {elevationData.title}
+                    {t('Výškový profil:', 'Elevation profile:')} {elevationData.title}
                   </h4>
                   <div className="text-[10px] sm:text-[11px] text-slate-500 flex flex-wrap gap-x-2 sm:gap-x-3 gap-y-0.5 mt-0.5 leading-tight">
                     <span className="text-emerald-700 font-semibold">
-                      +{elevationData.ascent} m stoupání
+                      +{elevationData.ascent} m {t('stoupání', 'ascent')}
                     </span>
                     <span className="text-rose-600 font-semibold">
-                      -{elevationData.descent} m klesání
+                      -{elevationData.descent} m {t('klesání', 'descent')}
                     </span>
-                    <span>Max: {elevationData.maxEle} m n.m.</span>
-                    <span>Min: {elevationData.minEle} m n.m.</span>
+                    <span>
+                      Max: {elevationData.maxEle} {t('m n.m.', 'm a.s.l.')}
+                    </span>
+                    <span>
+                      Min: {elevationData.minEle} {t('m n.m.', 'm a.s.l.')}
+                    </span>
                     {elevationData.transfers.length > 0 && (
                       <span className="text-slate-900 font-bold">
-                        • {elevationData.transfers.length}× Přejezd
+                        • {elevationData.transfers.length}× {t('Přejezd', 'Transfer')}
                       </span>
                     )}
                   </div>
@@ -1015,24 +1049,24 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                 <div className="hidden sm:flex items-center gap-2.5 bg-slate-50 border border-slate-200/80 px-2.5 py-1 rounded-xl text-[10px] font-semibold text-slate-600">
                   <span className="inline-flex items-center gap-1">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                    <span>Rovina (&lt;5%)</span>
+                    <span>{t('Rovina (<5%)', 'Flat (<5%)')}</span>
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-                    <span>Standard (5–10%)</span>
+                    <span>{t('Standard (5–10%)', 'Moderate (5–10%)')}</span>
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                    <span>Prudký (10–20%)</span>
+                    <span>{t('Prudký (10–20%)', 'Steep (10–20%)')}</span>
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <span className="w-2.5 h-2.5 rounded-full bg-rose-600" />
-                    <span>Extrém (&gt;20%)</span>
+                    <span>{t('Extrém (>20%)', 'Extreme (>20%)')}</span>
                   </span>
                   {elevationData.transfers.length > 0 && (
                     <span className="inline-flex items-center gap-1 font-bold text-slate-900">
                       <span className="w-2.5 h-2.5 rounded-full bg-slate-950" />
-                      <span>Přejezd</span>
+                      <span>{t('Přejezd', 'Transfer')}</span>
                     </span>
                   )}
                 </div>
@@ -1040,7 +1074,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                 <button
                   onClick={() => setElevationData(null)}
                   className="p-1 sm:p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors"
-                  title="Zavřít výškový profil"
+                  title={t('Zavřít výškový profil', 'Close elevation profile')}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1064,11 +1098,11 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
               };
 
               const SLOPE_LABELS: Record<SlopeCategory, string> = {
-                flat: 'Rovina (< 5 %)',
-                std: 'Standard (5–10 %)',
-                steep: 'Prudký svah (10–20 %)',
-                extreme: 'Extrém (> 20 %)',
-                transfer: 'Přejezd (mimo statistiky)',
+                flat: t('Rovina (< 5 %)', 'Flat (< 5 %)'),
+                std: t('Standard (5–10 %)', 'Moderate (5–10 %)'),
+                steep: t('Prudký svah (10–20 %)', 'Steep (10–20 %)'),
+                extreme: t('Extrém (> 20 %)', 'Extreme (> 20 %)'),
+                transfer: t('Přejezd (mimo statistiky)', 'Transfer (excluded from stats)'),
               };
 
               const yTicks = [
@@ -1269,7 +1303,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                             style={{ left: `${xPct}%`, top: `${yPct}%` }}
                           >
                             <span className="w-1.5 h-1.5 rounded-full bg-white inline-block" />
-                            <span>Přejezd</span>
+                            <span>{t('Přejezd', 'Transfer')}</span>
                           </div>
                         );
                       })}
@@ -1298,11 +1332,14 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                             }}
                           >
                             <div className="font-semibold text-slate-300">
-                              Vzdálenost:{' '}
+                              {t('Vzdálenost:', 'Distance:')}{' '}
                               <span className="text-white">{hoveredPoint.dist.toFixed(2)} km</span>
                             </div>
                             <div className="font-semibold text-emerald-400">
-                              Výška: <span className="text-white">{hoveredPoint.ele} m n. m.</span>
+                              {t('Výška:', 'Elevation:')}{' '}
+                              <span className="text-white">
+                                {hoveredPoint.ele} {t('m n. m.', 'm a.s.l.')}
+                              </span>
                             </div>
                             <div className="font-semibold flex items-center gap-1.5">
                               <span
@@ -1311,11 +1348,11 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                               />
                               {hoveredPoint.isTransfer ? (
                                 <span className="text-white font-bold">
-                                  Úsek: {SLOPE_LABELS.transfer}
+                                  {t('Úsek:', 'Segment:')} {SLOPE_LABELS.transfer}
                                 </span>
                               ) : (
                                 <>
-                                  <span className="text-slate-300">Sklon:</span>
+                                  <span className="text-slate-300">{t('Sklon:', 'Grade:')}</span>
                                   <span className="text-white">
                                     {hoveredPoint.gradePct >= 0 ? '+' : ''}
                                     {hoveredPoint.gradePct.toFixed(1)} % (
@@ -1358,7 +1395,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
               <X className="w-5 h-5" />
             </button>
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              Plánované trasy ({plannedRoutes.length})
+              {t('Plánované trasy', 'Planned Routes')} ({plannedRoutes.length})
             </h3>
           </div>
 
@@ -1368,7 +1405,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
               className="text-[11px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded-lg border border-rose-200 flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>Zrušit výběr</span>
+              <span>{t('Zrušit výběr', 'Clear selection')}</span>
             </button>
           )}
         </div>
@@ -1380,8 +1417,15 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
         >
           {plannedRoutes.length === 0 ? (
             <div className="text-center py-8 px-4 text-slate-400 text-xs italic bg-slate-50 rounded-xl border border-dashed border-slate-200 space-y-1">
-              <p className="font-semibold text-slate-500 not-italic">Zatím žádné plánované trasy</p>
-              <p>Vložte vlevo odkaz na mapu nebo nahrajte GPX soubor pro naplánování výšlapu.</p>
+              <p className="font-semibold text-slate-500 not-italic">
+                {t('Zatím žádné plánované trasy', 'No planned routes yet')}
+              </p>
+              <p>
+                {t(
+                  'Vložte vlevo odkaz na mapu nebo nahrajte GPX soubor pro naplánování výšlapu.',
+                  'Paste a map link or upload a GPX file on the left to plan your hike.'
+                )}
+              </p>
             </div>
           ) : (
             plannedRoutes.map((route, idx) => {
@@ -1394,7 +1438,6 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                 DISTINCT_ROUTE_COLORS[idx % DISTINCT_ROUTE_COLORS.length];
               const mapUrl = route.link || route.routes?.[0]?.link || route.routes?.[0]?.url || '';
 
-              // Calculate ascent if coordinates have elevation (excluding Přejezdy)
               const { ascent: routeAscent } = computeRouteElevationStats(
                 groups.map((coordinates) => ({ coordinates }))
               );
@@ -1413,7 +1456,6 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 flex-1 overflow-hidden">
-                      {/* Visibility Toggle Button */}
                       {hasGeom ? (
                         <button
                           type="button"
@@ -1429,8 +1471,8 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                           style={isVisible ? { backgroundColor: color } : undefined}
                           title={
                             isVisible
-                              ? 'Skrýt tuto plánovanou trasu na mapě'
-                              : 'Zobrazit tuto plánovanou trasu na mapě'
+                              ? t('Skrýt tuto plánovanou trasu na mapě', 'Hide this planned route on map')
+                              : t('Zobrazit tuto plánovanou trasu na mapě', 'Show this planned route on map')
                           }
                         >
                           {isVisible ? (
@@ -1443,13 +1485,12 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                         <span
                           className="w-6 h-6 mt-0.5 rounded-lg flex items-center justify-center shrink-0 text-white"
                           style={{ backgroundColor: color }}
-                          title="Pouze odkaz na mapu (bez GPX)"
+                          title={t('Pouze odkaz na mapu (bez GPX)', 'Map link only (no GPX)')}
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </span>
                       )}
 
-                      {/* Title & Metrics */}
                       <div
                         onClick={() => {
                           setSelectedRouteId(isSelected ? null : route.id);
@@ -1489,7 +1530,6 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                       </div>
                     </div>
 
-                    {/* Action Icon Buttons */}
                     <div className="flex items-center gap-1 shrink-0">
                       {mapUrl && (
                         <a
@@ -1497,7 +1537,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                           target="_blank"
                           rel="noreferrer"
                           className="text-emerald-700 hover:text-emerald-800 p-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 rounded-md transition-colors flex items-center justify-center"
-                          title="Otevřít odkaz na mapu"
+                          title={t('Otevřít odkaz na mapu', 'Open map link')}
                         >
                           <MapPin className="w-3.5 h-3.5" />
                         </a>
@@ -1506,7 +1546,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                         type="button"
                         onClick={() => handleStartEdit(route)}
                         className="text-amber-700 hover:text-amber-800 p-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-200/80 rounded-md transition-colors flex items-center justify-center cursor-pointer"
-                        title="Upravit plánovanou trasu"
+                        title={t('Upravit plánovanou trasu', 'Edit planned route')}
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -1514,7 +1554,7 @@ export const PlannedRoutesView: React.FC<PlannedRoutesViewProps> = ({
                         type="button"
                         onClick={() => onDeletePlannedRoute(route.id)}
                         className="text-rose-700 hover:text-rose-800 p-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 rounded-md transition-colors flex items-center justify-center cursor-pointer"
-                        title="Smazat plánovanou trasu"
+                        title={t('Smazat plánovanou trasu', 'Delete planned route')}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

@@ -37,6 +37,7 @@ import {
   computeRouteElevationStats,
 } from '../utils/gpxParser';
 import { parseSafeDate, formatCzechDate } from '../utils/dateUtils';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface AnalyticsViewProps {
   hikes: Hike[];
@@ -49,6 +50,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   initialTripId,
   onSelectTripOnMap,
 }) => {
+  const { t, isEn, lang, locale } = useLanguage();
   const currentCalendarYear = new Date().getFullYear();
   const [selectedTripId, setSelectedTripId] = useState<string>(initialTripId || 'all');
   const [filterYear, setFilterYear] = useState<string>(() => {
@@ -188,7 +190,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       let tripMaxEle = 0;
 
       routes.forEach((m, mIdx) => {
-        const segLabel = routes.length > 1 ? `${trip.name} (Úsek ${mIdx + 1})` : trip.name;
+        const segLabel =
+          routes.length > 1
+            ? `${trip.name} (${t('Úsek', 'Leg')} ${mIdx + 1})`
+            : trip.name;
         if (!isMultiDayTrip || routes.length > 1) {
           const segDist = getSegmentDistanceKm(
             m,
@@ -349,7 +354,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         d4: { m: Math.round(descGrad4), pct: totalDescGrad > 0 ? (descGrad4 / totalDescGrad) * 100 : 0 },
       },
     };
-  }, [filteredHikes]);
+  }, [filteredHikes, lang]);
 
   // Detailed cumulative elevation data for each hike (sorted oldest to newest, excluding Přejezdy)
   const cumulativeElevationData = useMemo(() => {
@@ -399,7 +404,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         maxElevation: tripMaxEle !== null && tripMaxEle > 0 ? Math.round(tripMaxEle) : 0,
       };
     });
-  }, [filteredHikes]);
+  }, [filteredHikes, lang]);
 
   // If a single hike is selected, also compute its step-by-step cumulative elevation along the route (excluding Přejezdy)
   const singleTripCumulativeProfile = useMemo(() => {
@@ -534,10 +539,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
             <div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
                 <Trophy className="w-6 h-6 text-amber-500" />
-                <span>Analytika a statistiky</span>
+                <span>{t('Analytika a statistiky', 'Analytics & Statistics')}</span>
               </h2>
               <p className="text-xs text-slate-500">
-                Podrobné rozbory profilu terénu, výškových zón a aktivity
+                {t(
+                  'Podrobné rozbory profilu terénu, výškových zón a aktivity',
+                  'Detailed breakdown of terrain gradients, altitude zones, and activity'
+                )}
               </p>
             </div>
 
@@ -547,7 +555,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs self-start sm:self-auto transition-transform hover:scale-102"
               >
                 <Compass className="w-4 h-4" />
-                <span>Zobrazit trasu v mapě</span>
+                <span>{t('Zobrazit trasu v mapě', 'Show route on map')}</span>
               </button>
             )}
           </div>
@@ -556,14 +564,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-slate-100">
             <div>
               <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                Vybraná trasa
+                {t('Vybraná trasa', 'Selected route')}
               </label>
               <select
                 value={selectedTripId}
                 onChange={(e) => setSelectedTripId(e.target.value)}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none"
               >
-                <option value="all">Všechny trasy souhrnně</option>
+                <option value="all">{t('Všechny trasy souhrnně', 'All routes combined')}</option>
                 {[...hikes]
                   .sort((a, b) => {
                     const dateA =
@@ -578,9 +586,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                       new Date(0);
                     return dateB.getTime() - dateA.getTime();
                   })
-                  .map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} ({formatCzechDate(t.date || t.rawDate)})
+                  .map((tr) => (
+                    <option key={tr.id} value={tr.id}>
+                      {tr.name} ({formatCzechDate(tr.date || tr.rawDate)})
                     </option>
                   ))}
               </select>
@@ -588,14 +596,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
             <div>
               <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                Rok
+                {t('Rok', 'Year')}
               </label>
               <select
                 value={filterYear}
                 onChange={(e) => setFilterYear(e.target.value)}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none"
               >
-                <option value="all">Všechny roky</option>
+                <option value="all">{t('Všechny roky', 'All years')}</option>
                 {availableYears.map((y) => (
                   <option key={y} value={y.toString()}>
                     {y}
@@ -606,39 +614,39 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
             <div>
               <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                Měsíc
+                {t('Měsíc', 'Month')}
               </label>
               <select
                 value={filterMonth}
                 onChange={(e) => setFilterMonth(e.target.value)}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none"
               >
-                <option value="all">Všechny měsíce</option>
-                <option value="1">Leden</option>
-                <option value="2">Únor</option>
-                <option value="3">Březen</option>
-                <option value="4">Duben</option>
-                <option value="5">Květen</option>
-                <option value="6">Červen</option>
-                <option value="7">Červenec</option>
-                <option value="8">Srpen</option>
-                <option value="9">Září</option>
-                <option value="10">Říjen</option>
-                <option value="11">Listopad</option>
-                <option value="12">Prosinec</option>
+                <option value="all">{t('Všechny měsíce', 'All months')}</option>
+                <option value="1">{t('Leden', 'January')}</option>
+                <option value="2">{t('Únor', 'February')}</option>
+                <option value="3">{t('Březen', 'March')}</option>
+                <option value="4">{t('Duben', 'April')}</option>
+                <option value="5">{t('Květen', 'May')}</option>
+                <option value="6">{t('Červen', 'June')}</option>
+                <option value="7">{t('Červenec', 'July')}</option>
+                <option value="8">{t('Srpen', 'August')}</option>
+                <option value="9">{t('Září', 'September')}</option>
+                <option value="10">{t('Říjen', 'October')}</option>
+                <option value="11">{t('Listopad', 'November')}</option>
+                <option value="12">{t('Prosinec', 'December')}</option>
               </select>
             </div>
 
             <div>
               <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                Účastník
+                {t('Účastník', 'Participant')}
               </label>
               <select
                 value={filterParticipant}
                 onChange={(e) => setFilterParticipant(e.target.value)}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none"
               >
-                <option value="all">Všichni</option>
+                <option value="all">{t('Všichni', 'Everyone')}</option>
                 {availableParticipants.map((p) => (
                   <option key={p} value={p}>
                     {p}
@@ -649,17 +657,17 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
             <div>
               <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                Aktivita
+                {t('Aktivita', 'Activity')}
               </label>
               <select
                 value={filterActivity}
                 onChange={(e) => setFilterActivity(e.target.value)}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none"
               >
-                <option value="all">Všechny aktivity</option>
+                <option value="all">{t('Všechny aktivity', 'All activities')}</option>
                 {ACTIVITY_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
-                    {opt.label}
+                    {isEn ? opt.labelEn : opt.label}
                   </option>
                 ))}
               </select>
@@ -669,7 +677,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
         {/* Primary Statistics Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {/* Active Days - Moved to the left and stretched across both rows */}
+          {/* Active Days */}
           <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs sm:row-span-2 lg:row-span-2 flex flex-col justify-between">
             <div className="flex items-start gap-3.5">
               <div className="p-3 bg-indigo-50 rounded-2xl text-indigo-600 shrink-0">
@@ -677,30 +685,32 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               </div>
               <div>
                 <div className="text-[11px] uppercase font-bold tracking-wider text-slate-500 mb-1">
-                  Aktivní dny
+                  {t('Aktivní dny', 'Active Days')}
                 </div>
                 <div className="text-2xl sm:text-3xl font-black text-slate-900 leading-none">
                   {analytics.activeDays}{' '}
-                  <span className="text-xs font-semibold text-slate-500 block mt-1">dnů na cestě</span>
+                  <span className="text-xs font-semibold text-slate-500 block mt-1">
+                    {t('dnů na cestě', 'days on trail')}
+                  </span>
                 </div>
               </div>
             </div>
 
             <div className="mt-4 pt-4 border-t border-slate-100 space-y-2 text-xs text-slate-600">
               <div className="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
-                <span className="text-slate-500 font-medium">Průměrná délka:</span>
+                <span className="text-slate-500 font-medium">{t('Průměrná délka:', 'Avg. distance:')}</span>
                 <strong className="text-slate-900 font-extrabold">
-                  {analytics.avgKmPerDay.toFixed(1)} km/den
+                  {analytics.avgKmPerDay.toFixed(1)} {t('km/den', 'km/day')}
                 </strong>
               </div>
               <div className="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
-                <span className="text-slate-500 font-medium">Průměrné převýšení:</span>
+                <span className="text-slate-500 font-medium">{t('Průměrné převýšení:', 'Avg. ascent:')}</span>
                 <strong className="text-slate-900 font-extrabold">
-                  {Math.round(analytics.avgAscPerDay)} m/den
+                  {Math.round(analytics.avgAscPerDay)} {t('m/den', 'm/day')}
                 </strong>
               </div>
               <div className="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
-                <span className="text-slate-500 font-medium">Počet výšlapů:</span>
+                <span className="text-slate-500 font-medium">{t('Počet výšlapů:', 'Hikes logged:')}</span>
                 <strong className="text-emerald-700 font-extrabold">
                   {filteredHikes.length}
                 </strong>
@@ -715,12 +725,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
             </div>
             <div className="overflow-hidden">
               <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-0.5">
-                Celkové kilometry
+                {t('Celkové kilometry', 'Total Distance')}
               </div>
               <div className="text-lg sm:text-xl font-black text-emerald-700">
                 {analytics.totalKm.toFixed(1)} km
               </div>
-              <div className="text-[11px] text-slate-400 mt-0.5 truncate">Ve vybraném období</div>
+              <div className="text-[11px] text-slate-400 mt-0.5 truncate">
+                {t('Ve vybraném období', 'In selected period')}
+              </div>
             </div>
           </div>
 
@@ -731,7 +743,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
             </div>
             <div className="overflow-hidden">
               <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-0.5">
-                Nejdelší denní trasa
+                {t('Nejdelší denní trasa', 'Longest Day Route')}
               </div>
               <div className="text-lg sm:text-xl font-black text-emerald-600">
                 {analytics.maxDailyDist.val.toFixed(1)} km
@@ -752,7 +764,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
             </div>
             <div className="overflow-hidden">
               <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-0.5">
-                Nejdelší kumulovaná trasa (vícedenní)
+                {t('Nejdelší kumulovaná trasa (vícedenní)', 'Longest Multi-Day Route')}
               </div>
               <div className="text-lg sm:text-xl font-black text-teal-700">
                 {analytics.maxMultiDayDist.val.toFixed(1)} km
@@ -773,10 +785,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
             </div>
             <div className="overflow-hidden">
               <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-0.5">
-                Nejvyšší dosažený bod
+                {t('Nejvyšší dosažený bod', 'Highest Point Reached')}
               </div>
               <div className="text-lg sm:text-xl font-black text-indigo-700">
-                {analytics.maxEle.val.toLocaleString('cs-CZ')} m n.m.
+                {analytics.maxEle.val.toLocaleString(locale)} {t('m n.m.', 'm a.s.l.')}
               </div>
               <div className="text-[11px] text-slate-500 truncate" title={analytics.maxEle.name}>
                 {analytics.maxEle.name}
@@ -791,12 +803,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
             </div>
             <div className="overflow-hidden">
               <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-0.5">
-                Celkově nastoupáno
+                {t('Celkově nastoupáno', 'Total Ascent')}
               </div>
               <div className="text-lg sm:text-xl font-black text-sky-700">
-                {analytics.totalAscent.toLocaleString('cs-CZ')} m
+                {analytics.totalAscent.toLocaleString(locale)} m
               </div>
-              <div className="text-[11px] text-slate-400 mt-0.5 truncate">Součet převýšení</div>
+              <div className="text-[11px] text-slate-400 mt-0.5 truncate">
+                {t('Součet převýšení', 'Cumulative elevation gain')}
+              </div>
             </div>
           </div>
 
@@ -807,10 +821,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
             </div>
             <div className="overflow-hidden">
               <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-0.5">
-                Nejvyšší denní stoupání
+                {t('Nejvyšší denní stoupání', 'Highest Daily Ascent')}
               </div>
               <div className="text-lg sm:text-xl font-black text-rose-600">
-                {analytics.maxDailyAsc.val.toLocaleString('cs-CZ')} m
+                {analytics.maxDailyAsc.val.toLocaleString(locale)} m
               </div>
               <div
                 className="text-[11px] text-slate-500 truncate"
@@ -828,10 +842,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
             </div>
             <div className="overflow-hidden">
               <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-0.5">
-                Nejvyšší kumulované stoupání (vícedenní)
+                {t('Nejvyšší kumulované stoupání (vícedenní)', 'Highest Multi-Day Ascent')}
               </div>
               <div className="text-lg sm:text-xl font-black text-pink-600">
-                {analytics.maxMultiDayAsc.val.toLocaleString('cs-CZ')} m
+                {analytics.maxMultiDayAsc.val.toLocaleString(locale)} m
               </div>
               <div
                 className="text-[11px] text-slate-500 truncate"
@@ -849,12 +863,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
             </div>
             <div className="overflow-hidden">
               <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-0.5">
-                Celkově sestoupáno
+                {t('Celkově sestoupáno', 'Total Descent')}
               </div>
               <div className="text-lg sm:text-xl font-black text-amber-600">
-                {analytics.totalDescent.toLocaleString('cs-CZ')} m
+                {analytics.totalDescent.toLocaleString(locale)} m
               </div>
-              <div className="text-[11px] text-slate-400 mt-0.5 truncate">Součet klesání</div>
+              <div className="text-[11px] text-slate-400 mt-0.5 truncate">
+                {t('Součet klesání', 'Cumulative elevation loss')}
+              </div>
             </div>
           </div>
         </div>
@@ -867,30 +883,42 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 <BarChart3 className="w-4 h-4 text-rose-600" />
                 <span>
                   {singleTripCumulativeProfile
-                    ? `Detailní graf kumulativního převýšení trasy: ${filteredHikes[0]?.name}`
-                    : 'Detailní graf kumulativního převýšení pro každý výšlap'}
+                    ? `${t('Detailní graf kumulativního převýšení trasy:', 'Detailed cumulative elevation chart:')} ${filteredHikes[0]?.name}`
+                    : t(
+                        'Detailní graf kumulativního převýšení pro každý výšlap',
+                        'Cumulative elevation chart across hikes'
+                      )}
                 </span>
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 {singleTripCumulativeProfile
-                  ? 'Průběh kumulovaného stoupání, klesání a nadmořské výšky po kilometrech vybraného výšlapu'
-                  : 'Chronologický nárůst celkového nastoupaného a sestoupaného převýšení napříč jednotlivými výšlapy'}
+                  ? t(
+                      'Průběh kumulovaného stoupání, klesání a nadmořské výšky po kilometrech vybraného výšlapu',
+                      'Cumulative ascent, descent, and altitude profile along the selected route'
+                    )
+                  : t(
+                      'Chronologický nárůst celkového nastoupaného a sestoupaného převýšení napříč jednotlivými výšlapy',
+                      'Chronological progression of total elevation gain and loss across hikes'
+                    )}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold">
-                Kumulativní stoupání: +{analytics.totalAscent.toLocaleString('cs-CZ')} m
+                {t('Kumulativní stoupání:', 'Cumulative ascent:')} +{analytics.totalAscent.toLocaleString(locale)} m
               </span>
               <span className="px-2.5 py-1 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 font-bold">
-                Kumulativní klesání: -{analytics.totalDescent.toLocaleString('cs-CZ')} m
+                {t('Kumulativní klesání:', 'Cumulative descent:')} -{analytics.totalDescent.toLocaleString(locale)} m
               </span>
             </div>
           </div>
 
           {cumulativeElevationData.length === 0 ? (
             <div className="text-center py-10 text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-              Pro zvolený filtr nejsou k dispozici žádné výšlapy s výškovými daty.
+              {t(
+                'Pro zvolený filtr nejsou k dispozici žádné výšlapy s výškovými daty.',
+                'No hikes with elevation data available for the selected filter.'
+              )}
             </div>
           ) : singleTripCumulativeProfile ? (
             <div className="h-80 sm:h-96 w-full pt-2">
@@ -924,7 +952,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     yAxisId="alt"
                     orientation="right"
                     tick={{ fontSize: 11, fill: '#059669' }}
-                    tickFormatter={(val) => `${val} m n.m.`}
+                    tickFormatter={(val) => `${val} ${t('m n.m.', 'm a.s.l.')}`}
                   />
                   <Tooltip
                     contentStyle={{
@@ -935,9 +963,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                       fontSize: '12px',
                     }}
                     labelStyle={{ color: '#cbd5e1', fontWeight: 700, marginBottom: '4px' }}
-                    labelFormatter={(val) => `Vzdálenost na trase: ${val} km`}
+                    labelFormatter={(val) => `${t('Vzdálenost na trase:', 'Route distance:')} ${val} km`}
                     formatter={(value: unknown, name: unknown) => [
-                      `${Number(value).toLocaleString('cs-CZ')} m`,
+                      `${Number(value).toLocaleString(locale)} m`,
                       String(name),
                     ]}
                   />
@@ -946,7 +974,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     yAxisId="cum"
                     type="monotone"
                     dataKey="cumulativeAscent"
-                    name="Kumulativní stoupání (+m)"
+                    name={t('Kumulativní stoupání (+m)', 'Cumulative ascent (+m)')}
                     stroke="#e11d48"
                     strokeWidth={2.5}
                     fill="url(#cumAscSingleGrad)"
@@ -955,7 +983,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     yAxisId="cum"
                     type="monotone"
                     dataKey="cumulativeDescent"
-                    name="Kumulativní klesání (-m)"
+                    name={t('Kumulativní klesání (-m)', 'Cumulative descent (-m)')}
                     stroke="#0284c7"
                     strokeWidth={2}
                     fill="url(#cumDescSingleGrad)"
@@ -964,7 +992,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     yAxisId="alt"
                     type="monotone"
                     dataKey="altitude"
-                    name="Nadmořská výška (m n.m.)"
+                    name={t('Nadmořská výška (m n.m.)', 'Altitude (m a.s.l.)')}
                     stroke="#10b981"
                     strokeWidth={2}
                     dot={false}
@@ -1001,7 +1029,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                   <YAxis
                     yAxisId="cumulative"
                     tick={{ fontSize: 11, fill: '#64748b' }}
-                    tickFormatter={(val) => `${Number(val).toLocaleString('cs-CZ')} m`}
+                    tickFormatter={(val) => `${Number(val).toLocaleString(locale)} m`}
                   />
                   <YAxis
                     yAxisId="single"
@@ -1019,27 +1047,29 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                             {row.index}. {row.name}
                           </div>
                           <div className="text-slate-300 text-[11px]">
-                            Datum: <span className="text-white font-semibold">{row.date}</span> •
-                            Délka: <span className="text-white font-semibold">{row.distance} km</span>
+                            {t('Datum:', 'Date:')}{' '}
+                            <span className="text-white font-semibold">{row.date}</span> •{' '}
+                            {t('Délka:', 'Distance:')}{' '}
+                            <span className="text-white font-semibold">{row.distance} km</span>
                           </div>
                           <div className="border-t border-slate-700/80 pt-1.5 space-y-1">
                             <div className="flex items-center justify-between gap-4">
-                              <span className="text-emerald-300">Stoupání výšlapu:</span>
+                              <span className="text-emerald-300">{t('Stoupání výšlapu:', 'Hike ascent:')}</span>
                               <span className="font-bold text-white">
-                                +{row.hikeAscent.toLocaleString('cs-CZ')} m
+                                +{row.hikeAscent.toLocaleString(locale)} m
                               </span>
                             </div>
                             <div className="flex items-center justify-between gap-4">
-                              <span className="text-amber-300">Klesání výšlapu:</span>
+                              <span className="text-amber-300">{t('Klesání výšlapu:', 'Hike descent:')}</span>
                               <span className="font-bold text-white">
-                                -{row.hikeDescent.toLocaleString('cs-CZ')} m
+                                -{row.hikeDescent.toLocaleString(locale)} m
                               </span>
                             </div>
                             {row.maxElevation > 0 && (
                               <div className="flex items-center justify-between gap-4">
-                                <span className="text-indigo-300">Max. výška výšlapu:</span>
+                                <span className="text-indigo-300">{t('Max. výška výšlapu:', 'Max altitude:')}</span>
                                 <span className="font-bold text-white">
-                                  {row.maxElevation.toLocaleString('cs-CZ')} m n.m.
+                                  {row.maxElevation.toLocaleString(locale)} {t('m n.m.', 'm a.s.l.')}
                                 </span>
                               </div>
                             )}
@@ -1047,18 +1077,18 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                           <div className="border-t border-slate-700/80 pt-1.5 space-y-1">
                             <div className="flex items-center justify-between gap-4">
                               <span className="text-rose-400 font-semibold">
-                                Kumulativní stoupání celkem:
+                                {t('Kumulativní stoupání celkem:', 'Total cumulative ascent:')}
                               </span>
                               <span className="font-extrabold text-rose-300">
-                                +{row.cumulativeAscent.toLocaleString('cs-CZ')} m
+                                +{row.cumulativeAscent.toLocaleString(locale)} m
                               </span>
                             </div>
                             <div className="flex items-center justify-between gap-4">
                               <span className="text-sky-400 font-semibold">
-                                Kumulativní klesání celkem:
+                                {t('Kumulativní klesání celkem:', 'Total cumulative descent:')}
                               </span>
                               <span className="font-extrabold text-sky-300">
-                                -{row.cumulativeDescent.toLocaleString('cs-CZ')} m
+                                -{row.cumulativeDescent.toLocaleString(locale)} m
                               </span>
                             </div>
                           </div>
@@ -1070,7 +1100,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                   <Bar
                     yAxisId="single"
                     dataKey="hikeAscent"
-                    name="Stoupání daného výšlapu (+m)"
+                    name={t('Stoupání daného výšlapu (+m)', 'Single hike ascent (+m)')}
                     fill="#10b981"
                     radius={[6, 6, 0, 0]}
                     maxBarSize={32}
@@ -1079,7 +1109,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     yAxisId="cumulative"
                     type="monotone"
                     dataKey="cumulativeAscent"
-                    name="Kumulativní stoupání (+m)"
+                    name={t('Kumulativní stoupání (+m)', 'Cumulative ascent (+m)')}
                     stroke="#e11d48"
                     strokeWidth={2.5}
                     fill="url(#cumAscentGrad)"
@@ -1088,7 +1118,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     yAxisId="cumulative"
                     type="monotone"
                     dataKey="cumulativeDescent"
-                    name="Kumulativní klesání (-m)"
+                    name={t('Kumulativní klesání (-m)', 'Cumulative descent (-m)')}
                     stroke="#0284c7"
                     strokeWidth={2}
                     fill="url(#cumDescentGrad)"
@@ -1113,7 +1143,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <Mountain className="w-4 h-4 text-teal-600" />
-              <span>Analýza sklonu terénu (procento stoupání / klesání)</span>
+              <span>
+                {t(
+                  'Analýza sklonu terénu (procento stoupání / klesání)',
+                  'Terrain Gradient Breakdown (% ascent / descent)'
+                )}
+              </span>
             </h3>
           </div>
 
@@ -1122,22 +1157,22 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               <div
                 style={{ width: `${analytics.gradients.flat.pct}%` }}
                 className="bg-emerald-400 h-full transition-all duration-500"
-                title={`Rovina (< 5%): ${analytics.gradients.flat.km.toFixed(1)} km`}
+                title={`${t('Rovina (< 5%)', 'Flat (< 5%)')}: ${analytics.gradients.flat.km.toFixed(1)} km`}
               />
               <div
                 style={{ width: `${analytics.gradients.std.pct}%` }}
                 className="bg-blue-500 h-full transition-all duration-500"
-                title={`Standard (5 - 10%): ${analytics.gradients.std.km.toFixed(1)} km`}
+                title={`${t('Standard (5 - 10%)', 'Moderate (5 - 10%)')}: ${analytics.gradients.std.km.toFixed(1)} km`}
               />
               <div
                 style={{ width: `${analytics.gradients.steep.pct}%` }}
                 className="bg-amber-500 h-full transition-all duration-500"
-                title={`Prudký svah (10 - 20%): ${analytics.gradients.steep.km.toFixed(1)} km`}
+                title={`${t('Prudký svah (10 - 20%)', 'Steep (10 - 20%)')}: ${analytics.gradients.steep.km.toFixed(1)} km`}
               />
               <div
                 style={{ width: `${analytics.gradients.extreme.pct}%` }}
                 className="bg-rose-600 h-full transition-all duration-500"
-                title={`Extrém (> 20%): ${analytics.gradients.extreme.km.toFixed(1)} km`}
+                title={`${t('Extrém (> 20%)', 'Extreme (> 20%)')}: ${analytics.gradients.extreme.km.toFixed(1)} km`}
               />
             </div>
 
@@ -1145,7 +1180,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2.5">
                 <div className="w-3 h-3 rounded-full bg-emerald-400 shrink-0" />
                 <div>
-                  <div className="text-[10px] text-slate-500 font-bold">Rovina (&lt; 5%)</div>
+                  <div className="text-[10px] text-slate-500 font-bold">{t('Rovina (< 5%)', 'Flat (< 5%)')}</div>
                   <div className="font-bold text-slate-800">
                     {analytics.gradients.flat.km.toFixed(1)} km{' '}
                     <span className="text-[10px] text-slate-500 font-normal">
@@ -1158,7 +1193,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2.5">
                 <div className="w-3 h-3 rounded-full bg-blue-500 shrink-0" />
                 <div>
-                  <div className="text-[10px] text-slate-500 font-bold">Standard (5–10%)</div>
+                  <div className="text-[10px] text-slate-500 font-bold">
+                    {t('Standard (5–10%)', 'Moderate (5–10%)')}
+                  </div>
                   <div className="font-bold text-slate-800">
                     {analytics.gradients.std.km.toFixed(1)} km{' '}
                     <span className="text-[10px] text-slate-500 font-normal">
@@ -1171,7 +1208,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2.5">
                 <div className="w-3 h-3 rounded-full bg-amber-500 shrink-0" />
                 <div>
-                  <div className="text-[10px] text-slate-500 font-bold">Prudký (10–20%)</div>
+                  <div className="text-[10px] text-slate-500 font-bold">
+                    {t('Prudký (10–20%)', 'Steep (10–20%)')}
+                  </div>
                   <div className="font-bold text-slate-800">
                     {analytics.gradients.steep.km.toFixed(1)} km{' '}
                     <span className="text-[10px] text-slate-500 font-normal">
@@ -1184,7 +1223,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2.5">
                 <div className="w-3 h-3 rounded-full bg-rose-600 shrink-0" />
                 <div>
-                  <div className="text-[10px] text-slate-500 font-bold">Extrém (&gt; 20%)</div>
+                  <div className="text-[10px] text-slate-500 font-bold">
+                    {t('Extrém (> 20%)', 'Extreme (> 20%)')}
+                  </div>
                   <div className="font-bold text-slate-800">
                     {analytics.gradients.extreme.km.toFixed(1)} km{' '}
                     <span className="text-[10px] text-slate-500 font-normal">
@@ -1202,7 +1243,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <Layers className="w-4 h-4 text-indigo-600" />
-              <span>Výškové zóny trasy (nadmořská výška)</span>
+              <span>
+                {t('Výškové zóny trasy (nadmořská výška)', 'Altitude Zones (elevation above sea level)')}
+              </span>
             </h3>
           </div>
 
@@ -1230,7 +1273,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2.5">
                 <div className="w-3 h-3 rounded-full bg-teal-400 shrink-0" />
                 <div>
-                  <div className="text-[10px] text-slate-500 font-bold">Do 500 m n.m.</div>
+                  <div className="text-[10px] text-slate-500 font-bold">
+                    {t('Do 500 m n.m.', 'Under 500 m a.s.l.')}
+                  </div>
                   <div className="font-bold text-slate-800">
                     {analytics.zones.z1.km.toFixed(1)} km{' '}
                     <span className="text-[10px] text-slate-500 font-normal">
@@ -1243,7 +1288,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2.5">
                 <div className="w-3 h-3 rounded-full bg-blue-500 shrink-0" />
                 <div>
-                  <div className="text-[10px] text-slate-500 font-bold">500 – 1000 m n.m.</div>
+                  <div className="text-[10px] text-slate-500 font-bold">
+                    {t('500 – 1000 m n.m.', '500 – 1,000 m a.s.l.')}
+                  </div>
                   <div className="font-bold text-slate-800">
                     {analytics.zones.z2.km.toFixed(1)} km{' '}
                     <span className="text-[10px] text-slate-500 font-normal">
@@ -1256,7 +1303,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2.5">
                 <div className="w-3 h-3 rounded-full bg-indigo-600 shrink-0" />
                 <div>
-                  <div className="text-[10px] text-slate-500 font-bold">1000 – 1500 m n.m.</div>
+                  <div className="text-[10px] text-slate-500 font-bold">
+                    {t('1000 – 1500 m n.m.', '1,000 – 1,500 m a.s.l.')}
+                  </div>
                   <div className="font-bold text-slate-800">
                     {analytics.zones.z3.km.toFixed(1)} km{' '}
                     <span className="text-[10px] text-slate-500 font-normal">
@@ -1269,7 +1318,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2.5">
                 <div className="w-3 h-3 rounded-full bg-purple-700 shrink-0" />
                 <div>
-                  <div className="text-[10px] text-slate-500 font-bold">Nad 1500 m n.m.</div>
+                  <div className="text-[10px] text-slate-500 font-bold">
+                    {t('Nad 1500 m n.m.', 'Above 1,500 m a.s.l.')}
+                  </div>
                   <div className="font-bold text-slate-800">
                     {analytics.zones.z4.km.toFixed(1)} km{' '}
                     <span className="text-[10px] text-slate-500 font-normal">
@@ -1288,7 +1339,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
             <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <ArrowUp className="w-4 h-4 text-rose-600" />
-              <span>Detailní analýza stoupání</span>
+              <span>{t('Detailní analýza stoupání', 'Detailed Ascent Breakdown')}</span>
             </h3>
             <div className="space-y-2">
               <div className="h-4 w-full bg-slate-100 rounded-xl overflow-hidden flex shadow-inner">
@@ -1302,7 +1353,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full bg-emerald-400 shrink-0" />
                   <div>
-                    <div className="text-[10px] text-slate-500 font-bold">Mírné (&lt; 5%)</div>
+                    <div className="text-[10px] text-slate-500 font-bold">{t('Mírné (< 5%)', 'Gentle (< 5%)')}</div>
                     <div className="font-bold text-slate-800">
                       {analytics.ascGradients.a1.m} m{' '}
                       <span className="text-[10px] text-slate-500 font-normal">
@@ -1315,7 +1366,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full bg-blue-500 shrink-0" />
                   <div>
-                    <div className="text-[10px] text-slate-500 font-bold">Standard (5–10%)</div>
+                    <div className="text-[10px] text-slate-500 font-bold">
+                      {t('Standard (5–10%)', 'Moderate (5–10%)')}
+                    </div>
                     <div className="font-bold text-slate-800">
                       {analytics.ascGradients.a2.m} m{' '}
                       <span className="text-[10px] text-slate-500 font-normal">
@@ -1328,7 +1381,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full bg-amber-500 shrink-0" />
                   <div>
-                    <div className="text-[10px] text-slate-500 font-bold">Prudké (10–20%)</div>
+                    <div className="text-[10px] text-slate-500 font-bold">
+                      {t('Prudké (10–20%)', 'Steep (10–20%)')}
+                    </div>
                     <div className="font-bold text-slate-800">
                       {analytics.ascGradients.a3.m} m{' '}
                       <span className="text-[10px] text-slate-500 font-normal">
@@ -1341,7 +1396,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full bg-rose-600 shrink-0" />
                   <div>
-                    <div className="text-[10px] text-slate-500 font-bold">Extrém (&gt; 20%)</div>
+                    <div className="text-[10px] text-slate-500 font-bold">
+                      {t('Extrém (> 20%)', 'Extreme (> 20%)')}
+                    </div>
                     <div className="font-bold text-slate-800">
                       {analytics.ascGradients.a4.m} m{' '}
                       <span className="text-[10px] text-slate-500 font-normal">
@@ -1358,7 +1415,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
             <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <ArrowDown className="w-4 h-4 text-sky-600" />
-              <span>Detailní analýza klesání</span>
+              <span>{t('Detailní analýza klesání', 'Detailed Descent Breakdown')}</span>
             </h3>
             <div className="space-y-2">
               <div className="h-4 w-full bg-slate-100 rounded-xl overflow-hidden flex shadow-inner">
@@ -1372,7 +1429,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full bg-emerald-400 shrink-0" />
                   <div>
-                    <div className="text-[10px] text-slate-500 font-bold">Mírné (&lt; 5%)</div>
+                    <div className="text-[10px] text-slate-500 font-bold">{t('Mírné (< 5%)', 'Gentle (< 5%)')}</div>
                     <div className="font-bold text-slate-800">
                       {analytics.descGradients.d1.m} m{' '}
                       <span className="text-[10px] text-slate-500 font-normal">
@@ -1385,7 +1442,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full bg-blue-500 shrink-0" />
                   <div>
-                    <div className="text-[10px] text-slate-500 font-bold">Standard (5–10%)</div>
+                    <div className="text-[10px] text-slate-500 font-bold">
+                      {t('Standard (5–10%)', 'Moderate (5–10%)')}
+                    </div>
                     <div className="font-bold text-slate-800">
                       {analytics.descGradients.d2.m} m{' '}
                       <span className="text-[10px] text-slate-500 font-normal">
@@ -1398,7 +1457,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full bg-amber-500 shrink-0" />
                   <div>
-                    <div className="text-[10px] text-slate-500 font-bold">Prudké (10–20%)</div>
+                    <div className="text-[10px] text-slate-500 font-bold">
+                      {t('Prudké (10–20%)', 'Steep (10–20%)')}
+                    </div>
                     <div className="font-bold text-slate-800">
                       {analytics.descGradients.d3.m} m{' '}
                       <span className="text-[10px] text-slate-500 font-normal">
@@ -1411,7 +1472,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full bg-rose-600 shrink-0" />
                   <div>
-                    <div className="text-[10px] text-slate-500 font-bold">Extrém (&gt; 20%)</div>
+                    <div className="text-[10px] text-slate-500 font-bold">
+                      {t('Extrém (> 20%)', 'Extreme (> 20%)')}
+                    </div>
                     <div className="font-bold text-slate-800">
                       {analytics.descGradients.d4.m} m{' '}
                       <span className="text-[10px] text-slate-500 font-normal">
@@ -1425,47 +1488,56 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           </div>
         </div>
 
-        {/* Monthly Activity Section (obr. 1) */}
+        {/* Monthly Activity Section */}
         <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <CalendarDays className="w-4 h-4 text-emerald-600" />
-              <span>Měsíční aktivita (Kilometry podle kalendářního měsíce)</span>
+              <span>
+                {t(
+                  'Měsíční aktivita (Kilometry podle kalendářního měsíce)',
+                  'Monthly Activity (Kilometers by Calendar Month)'
+                )}
+              </span>
             </h3>
             <span className="text-xs font-semibold text-slate-500">
-              Celkem: {Math.round(analytics.totalKm).toLocaleString('cs-CZ')} km
+              {t('Celkem:', 'Total:')} {Math.round(analytics.totalKm).toLocaleString(locale)} km
             </span>
           </div>
 
           {(() => {
-            const monthShortLabels = [
-              'Led',
-              'Úno',
-              'Bře',
-              'Dub',
-              'Kvě',
-              'Čer',
-              'Čer',
-              'Srp',
-              'Zář',
-              'Říj',
-              'Lis',
-              'Pro',
-            ];
-            const monthFullNames = [
-              'Leden',
-              'Únor',
-              'Březen',
-              'Duben',
-              'Květen',
-              'Červen',
-              'Červenec',
-              'Srpen',
-              'Září',
-              'Říjen',
-              'Listopad',
-              'Prosinec',
-            ];
+            const monthShortLabels = isEn
+              ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+              : ['Led', 'Úno', 'Bře', 'Dub', 'Kvě', 'Čer', 'Čvc', 'Srp', 'Zář', 'Říj', 'Lis', 'Pro'];
+            const monthFullNames = isEn
+              ? [
+                  'January',
+                  'February',
+                  'March',
+                  'April',
+                  'May',
+                  'June',
+                  'July',
+                  'August',
+                  'September',
+                  'October',
+                  'November',
+                  'December',
+                ]
+              : [
+                  'Leden',
+                  'Únor',
+                  'Březen',
+                  'Duben',
+                  'Květen',
+                  'Červen',
+                  'Červenec',
+                  'Srpen',
+                  'Září',
+                  'Říjen',
+                  'Listopad',
+                  'Prosinec',
+                ];
             const maxMonthKm = Math.max(...analytics.monthlyKm, 1);
 
             return (
@@ -1516,22 +1588,27 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <CalendarDays className="w-4 h-4 text-emerald-600" />
-              <span>Matice dnů aktivity (kalendář celého roku)</span>
+              <span>
+                {t(
+                  'Matice dnů aktivity (kalendář celého roku)',
+                  'Activity Heatmap (Full-Year Calendar)'
+                )}
+              </span>
             </h3>
             <span className="text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1 rounded-lg border border-slate-200">
-              Rok {heatmapYear}
+              {t('Rok', 'Year')} {heatmapYear}
             </span>
           </div>
 
           <div className="flex overflow-x-auto pb-2">
             <div className="flex flex-col text-[10px] font-medium text-slate-400 mr-2.5 justify-between h-[105px] sticky left-0 bg-white">
-              <div>PO</div>
-              <div>ÚT</div>
-              <div>ST</div>
-              <div>ČT</div>
-              <div>PÁ</div>
-              <div>SO</div>
-              <div>NE</div>
+              <div>{t('PO', 'MO')}</div>
+              <div>{t('ÚT', 'TU')}</div>
+              <div>{t('ST', 'WE')}</div>
+              <div>{t('ČT', 'TH')}</div>
+              <div>{t('PÁ', 'FR')}</div>
+              <div>{t('SO', 'SA')}</div>
+              <div>{t('NE', 'SU')}</div>
             </div>
 
             <div className="heatmap-grid flex-1">
@@ -1564,13 +1641,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
           {/* Heatmap Legend */}
           <div className="flex items-center justify-end gap-2 text-[10px] text-slate-400 font-medium pt-1 border-t border-slate-100">
-            <span>Méně km</span>
+            <span>{t('Méně km', 'Less km')}</span>
             <div className="w-3 h-3 rounded-xs bg-[#f1f5f9]" />
             <div className="w-3 h-3 rounded-xs bg-[#a7f3d0]" title="< 10 km" />
             <div className="w-3 h-3 rounded-xs bg-[#34d399]" title="10 – 20 km" />
             <div className="w-3 h-3 rounded-xs bg-[#10b981]" title="20 – 35 km" />
             <div className="w-3 h-3 rounded-xs bg-[#059669]" title="> 35 km" />
-            <span>Více km</span>
+            <span>{t('Více km', 'More km')}</span>
           </div>
         </div>
       </div>

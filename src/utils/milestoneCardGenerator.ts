@@ -1,4 +1,5 @@
 import { MilestoneStatus } from './milestonesUtils';
+import { getStoredLanguage, pickLang } from '../i18n/LanguageContext';
 
 function wrapCanvasText(
   ctx: CanvasRenderingContext2D,
@@ -45,11 +46,12 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-const CATEGORY_LABELS: Record<MilestoneStatus['category'], string> = {
-  distance: 'Kilometrová výzva',
-  elevation: 'Výškový milník',
-  activity: 'Časový a sezónní milník',
-};
+function getCategoryLabel(category: MilestoneStatus['category']): string {
+  const isEn = getStoredLanguage() === 'en';
+  if (category === 'distance') return isEn ? 'Distance Challenge' : 'Kilometrová výzva';
+  if (category === 'elevation') return isEn ? 'Elevation Milestone' : 'Výškový milník';
+  return isEn ? 'Seasonal & Activity' : 'Časový a sezónní milník';
+}
 
 /**
  * Generates a high-resolution standalone milestone certificate/card as a PNG data URL.
@@ -58,6 +60,7 @@ export function generateMilestoneCardDataUrl(
   milestone: MilestoneStatus,
   participantName: string
 ): string {
+  const isEn = getStoredLanguage() === 'en';
   const canvas = document.createElement('canvas');
   const width = 900;
   const height = 560;
@@ -69,9 +72,9 @@ export function generateMilestoneCardDataUrl(
 
   // Outer background gradient
   const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-  bgGrad.addColorStop(0, '#064e3b'); // emerald-900
-  bgGrad.addColorStop(0.5, '#0f766e'); // teal-700
-  bgGrad.addColorStop(1, '#115e59'); // teal-800
+  bgGrad.addColorStop(0, '#064e3b');
+  bgGrad.addColorStop(0.5, '#0f766e');
+  bgGrad.addColorStop(1, '#115e59');
   ctx.fillStyle = bgGrad;
   drawRoundedRect(ctx, 0, 0, width, height, 32);
   ctx.fill();
@@ -84,8 +87,8 @@ export function generateMilestoneCardDataUrl(
 
   // Top decorative banner inside white card
   const bannerGrad = ctx.createLinearGradient(pad, pad, width - pad, pad + 88);
-  bannerGrad.addColorStop(0, '#ecfdf5'); // emerald-50
-  bannerGrad.addColorStop(1, '#f0fdfa'); // teal-50
+  bannerGrad.addColorStop(0, '#ecfdf5');
+  bannerGrad.addColorStop(1, '#f0fdfa');
   ctx.fillStyle = bannerGrad;
   drawRoundedRect(ctx, pad + 16, pad + 16, width - (pad + 16) * 2, 82, 16);
   ctx.fill();
@@ -93,14 +96,20 @@ export function generateMilestoneCardDataUrl(
   // Header text
   ctx.fillStyle = '#047857';
   ctx.font = '800 14px Inter, system-ui, sans-serif';
-  ctx.fillText('HORSKÝ ZÁPISNÍK & ARCHÍV TRAS • CERTIFIKÁT MILNÍKU', pad + 38, pad + 48);
+  ctx.fillText(
+    isEn
+      ? 'MOUNTAIN JOURNAL & TRAIL ARCHIVE • MILESTONE CERTIFICATE'
+      : 'HORSKÝ ZÁPISNÍK & ARCHÍV TRAS • CERTIFIKÁT MILNÍKU',
+    pad + 38,
+    pad + 48
+  );
 
   ctx.fillStyle = '#1c1917';
   ctx.font = '800 22px Inter, system-ui, sans-serif';
-  ctx.fillText(`Turista: ${participantName}`, pad + 38, pad + 78);
+  ctx.fillText(`${isEn ? 'Hiker' : 'Turista'}: ${participantName}`, pad + 38, pad + 78);
 
   // Category Pill on Top Right
-  const catLabel = CATEGORY_LABELS[milestone.category];
+  const catLabel = getCategoryLabel(milestone.category);
   ctx.font = '700 13px Inter, system-ui, sans-serif';
   const catTextW = ctx.measureText(catLabel).width;
   const pillW = catTextW + 28;
@@ -115,7 +124,7 @@ export function generateMilestoneCardDataUrl(
   // Milestone Icon Circle
   const iconBoxX = pad + 38;
   const iconBoxY = pad + 125;
-  ctx.fillStyle = '#fef3c7'; // amber-100
+  ctx.fillStyle = '#fef3c7';
   drawRoundedRect(ctx, iconBoxX, iconBoxY, 88, 88, 22);
   ctx.fill();
   ctx.strokeStyle = '#fde68a';
@@ -132,7 +141,11 @@ export function generateMilestoneCardDataUrl(
   const contentX = iconBoxX + 112;
   ctx.fillStyle = '#059669';
   ctx.font = '800 13px Inter, system-ui, sans-serif';
-  ctx.fillText('SPLNĚNÝ HORSKÝ MILNÍK', contentX, iconBoxY + 24);
+  ctx.fillText(
+    isEn ? 'COMPLETED MOUNTAIN MILESTONE' : 'SPLNĚNÝ HORSKÝ MILNÍK',
+    contentX,
+    iconBoxY + 24
+  );
 
   ctx.fillStyle = '#0f172a';
   ctx.font = '900 30px Inter, system-ui, sans-serif';
@@ -154,7 +167,8 @@ export function generateMilestoneCardDataUrl(
 
   ctx.fillStyle = '#334155';
   ctx.font = 'italic 500 16px Inter, system-ui, sans-serif';
-  const humorLines = wrapCanvasText(ctx, `„${milestone.humor}“`, humorBoxW - 44);
+  const quoteText = isEn ? `"${milestone.humor}"` : `„${milestone.humor}“`;
+  const humorLines = wrapCanvasText(ctx, quoteText, humorBoxW - 44);
   humorLines.slice(0, 3).forEach((line, idx) => {
     ctx.fillText(line, iconBoxX + 22, humorBoxY + 38 + idx * 26);
   });
@@ -171,9 +185,15 @@ export function generateMilestoneCardDataUrl(
   ctx.fillStyle = '#065f46';
   ctx.font = '800 15px Inter, system-ui, sans-serif';
   const completedInfo = [
-    milestone.completedDate ? `Datum splnění: ${milestone.completedDate}` : 'Stav: Splněno',
-    milestone.completedTripName ? `Trasa: ${milestone.completedTripName}` : '',
-    milestone.currentLabel ? `Výkon: ${milestone.currentLabel}` : '',
+    milestone.completedDate
+      ? `${isEn ? 'Completed' : 'Datum splnění'}: ${milestone.completedDate}`
+      : isEn
+      ? 'Status: Completed'
+      : 'Stav: Splněno',
+    milestone.completedTripName
+      ? `${isEn ? 'Route' : 'Trasa'}: ${milestone.completedTripName}`
+      : '',
+    milestone.currentLabel ? `${isEn ? 'Stats' : 'Výkon'}: ${milestone.currentLabel}` : '',
   ]
     .filter(Boolean)
     .join('   •   ');
@@ -184,7 +204,9 @@ export function generateMilestoneCardDataUrl(
   ctx.font = '800 12px Inter, system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(
-    'KDYŽ NEMÁŠ CESTU, NEMŮŽEŠ ZTRATIT CÍL',
+    isEn
+      ? 'WHEN YOU HAVE NO PATH, YOU CANNOT LOSE YOUR GOAL'
+      : 'KDYŽ NEMÁŠ CESTU, NEMŮŽEŠ ZTRATIT CÍL',
     width / 2,
     height - pad - 18
   );
@@ -197,13 +219,14 @@ export function getMilestoneCardSafeFilename(
   milestone: MilestoneStatus,
   participantName: string
 ): string {
+  const isEn = getStoredLanguage() === 'en';
   const cleanName = participantName
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .toLowerCase();
-  return `milnik-${milestone.id}-${cleanName || 'turista'}.png`;
+  return `${isEn ? 'milestone' : 'milnik'}-${milestone.id}-${cleanName || (isEn ? 'hiker' : 'turista')}.png`;
 }
 
 export function downloadMilestoneCardPng(
@@ -246,6 +269,7 @@ export async function sendMilestoneEmailNotification(params: {
   email: string;
   milestone: MilestoneStatus;
 }): Promise<SendMilestoneEmailResult> {
+  const isEn = getStoredLanguage() === 'en';
   const { participantName, email, milestone } = params;
   const cleanEmail = email.trim();
   const cardDataUrl = generateMilestoneCardDataUrl(milestone, participantName);
@@ -253,33 +277,55 @@ export async function sendMilestoneEmailNotification(params: {
   const appUrl =
     typeof window !== 'undefined' && window.location?.origin
       ? window.location.origin
-      : 'Horský zápisník';
-  const subject = `🏆 Splněn horský milník: ${milestone.icon} ${milestone.title} (${participantName})`;
-  const bodyLines = [
-    `Ahoj ${participantName}!`,
-    ``,
-    `Právě byl zaznamenán splněný milník na stránce ${appUrl}`,
-    `Zde jsou podrobnosti:`,
-    ``,
-    `${milestone.icon} ${milestone.title.toUpperCase()}`,
-    `Podmínka: ${milestone.explanation}`,
-    milestone.completedDate ? `Datum splnění: ${milestone.completedDate}` : '',
-    milestone.completedTripName ? `Výšlap: ${milestone.completedTripName}` : '',
-    `Aktuální stav: ${milestone.currentLabel}`,
-    ``,
-    `„${milestone.humor}“`,
-    ``,
-    `---`,
-    `Horský zápisník & Archív tras (${appUrl})`,
-    `KDYŽ NEMÁŠ CESTU, NEMŮŽEŠ ZTRATIT CÍL`,
-  ].filter((l) => l !== undefined);
+      : pickLang('Horský zápisník', 'Mountain Journal');
 
-  const bodyText = bodyLines.join('\n');
+  const subject = isEn
+    ? `🏆 Mountain Milestone Unlocked: ${milestone.icon} ${milestone.title} (${participantName})`
+    : `🏆 Splněn horský milník: ${milestone.icon} ${milestone.title} (${participantName})`;
+
+  const bodyLines = isEn
+    ? [
+        `Hi ${participantName}!`,
+        ``,
+        `A new milestone has just been unlocked in Mountain Journal (${appUrl}).`,
+        `Here are the details:`,
+        ``,
+        `${milestone.icon} ${milestone.title.toUpperCase()}`,
+        `Requirement: ${milestone.explanation}`,
+        milestone.completedDate ? `Date achieved: ${milestone.completedDate}` : '',
+        milestone.completedTripName ? `Hike: ${milestone.completedTripName}` : '',
+        `Current stats: ${milestone.currentLabel}`,
+        ``,
+        `"${milestone.humor}"`,
+        ``,
+        `---`,
+        `Mountain Journal & Trail Archive (${appUrl})`,
+        `WHEN YOU HAVE NO PATH, YOU CANNOT LOSE YOUR GOAL`,
+      ]
+    : [
+        `Ahoj ${participantName}!`,
+        ``,
+        `Právě byl zaznamenán splněný milník na stránce ${appUrl}`,
+        `Zde jsou podrobnosti:`,
+        ``,
+        `${milestone.icon} ${milestone.title.toUpperCase()}`,
+        `Podmínka: ${milestone.explanation}`,
+        milestone.completedDate ? `Datum splnění: ${milestone.completedDate}` : '',
+        milestone.completedTripName ? `Výšlap: ${milestone.completedTripName}` : '',
+        `Aktuální stav: ${milestone.currentLabel}`,
+        ``,
+        `„${milestone.humor}“`,
+        ``,
+        `---`,
+        `Horský zápisník & Archív tras (${appUrl})`,
+        `KDYŽ NEMÁŠ CESTU, NEMŮŽEŠ ZTRATIT CÍL`,
+      ];
+
+  const bodyText = bodyLines.filter((l) => l !== undefined).join('\n');
   const mailtoUrl = `mailto:${encodeURIComponent(cleanEmail)}?subject=${encodeURIComponent(
     subject
   )}&body=${encodeURIComponent(bodyText)}`;
 
-  // Try sending automatically via FormSubmit AJAX endpoint (works from static GitHub Pages)
   let sentViaApi = false;
   if (cleanEmail && cleanEmail.includes('@')) {
     try {
@@ -288,23 +334,25 @@ export async function sendMilestoneEmailNotification(params: {
       formData.append('_template', 'box');
       formData.append('_captcha', 'false');
       formData.append(
-        'Oznámení z Horského zápisníku',
-        `Právě byl splněn nový milník v aplikaci Horský zápisník! Zde jsou podrobnosti:`
+        pickLang('Oznámení z Horského zápisníku', 'Mountain Journal Notification'),
+        pickLang(
+          'Právě byl splněn nový milník v aplikaci Horský zápisník! Zde jsou podrobnosti:',
+          'A new milestone has just been completed in Mountain Journal! Here are the details:'
+        )
       );
-      formData.append('Odkaz na aplikaci', appUrl);
-      formData.append('Turista', participantName);
-      formData.append('Milník', `${milestone.icon} ${milestone.title}`);
-      formData.append('Podmínka splnění', milestone.explanation);
+      formData.append(pickLang('Odkaz na aplikaci', 'App Link'), appUrl);
+      formData.append(pickLang('Turista', 'Hiker'), participantName);
+      formData.append(pickLang('Milník', 'Milestone'), `${milestone.icon} ${milestone.title}`);
+      formData.append(pickLang('Podmínka splnění', 'Requirement'), milestone.explanation);
       if (milestone.completedDate) {
-        formData.append('Datum splnění', milestone.completedDate);
+        formData.append(pickLang('Datum splnění', 'Date Achieved'), milestone.completedDate);
       }
       if (milestone.completedTripName) {
-        formData.append('Trasa výšlapu', milestone.completedTripName);
+        formData.append(pickLang('Trasa výšlapu', 'Hike Route'), milestone.completedTripName);
       }
-      formData.append('Dosažený výkon', milestone.currentLabel);
-      formData.append('Poznámka', milestone.humor);
+      formData.append(pickLang('Dosažený výkon', 'Stats'), milestone.currentLabel);
+      formData.append(pickLang('Poznámka', 'Note'), milestone.humor);
 
-      // Attach the standalone PNG milestone card file
       const file = await dataUrlToFile(
         cardDataUrl,
         getMilestoneCardSafeFilename(milestone, participantName)

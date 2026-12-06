@@ -7,6 +7,7 @@ import {
   enrichHikesForMilestones,
   evaluateMilestonesFromEnriched,
 } from './milestonesUtils';
+import { getStoredLanguage, Language, pickLang } from '../i18n/LanguageContext';
 
 const CZECH_MONTHS: Record<string, string> = {
   '1': 'Leden',
@@ -21,6 +22,21 @@ const CZECH_MONTHS: Record<string, string> = {
   '10': 'Říjen',
   '11': 'Listopad',
   '12': 'Prosinec',
+};
+
+const ENGLISH_MONTHS: Record<string, string> = {
+  '1': 'January',
+  '2': 'February',
+  '3': 'March',
+  '4': 'April',
+  '5': 'May',
+  '6': 'June',
+  '7': 'July',
+  '8': 'August',
+  '9': 'September',
+  '10': 'October',
+  '11': 'November',
+  '12': 'December',
 };
 
 export function drawShapeToRect(
@@ -190,7 +206,7 @@ export function drawProfileToRect(
     ctx.fillStyle = '#111827';
     ctx.font = 'bold 10px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Přejezd', midX, Math.max(ry + padTop + 10, midY - 6));
+    ctx.fillText(pickLang('Přejezd', 'Transfer'), midX, Math.max(ry + padTop + 10, midY - 6));
     ctx.textAlign = 'left';
   });
 
@@ -262,30 +278,56 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-const ACTIVITY_LABELS: Record<string, string> = {
+const ACTIVITY_LABELS_CS: Record<string, string> = {
   hiking: 'Turistika',
   running: 'Běh',
   cycling: 'Kolo',
 };
 
-export function formatFilterSummary(filterState: FilterState): string {
+const ACTIVITY_LABELS_EN: Record<string, string> = {
+  hiking: 'Hiking',
+  running: 'Running',
+  cycling: 'Cycling',
+};
+
+export function formatFilterSummary(
+  filterState: FilterState,
+  lang: Language = getStoredLanguage()
+): string {
+  const isEn = lang === 'en';
+  const months = isEn ? ENGLISH_MONTHS : CZECH_MONTHS;
+  const activities = isEn ? ACTIVITY_LABELS_EN : ACTIVITY_LABELS_CS;
   const parts: string[] = [];
-  parts.push(`Rok: ${filterState.year === 'all' ? 'Všechny' : filterState.year}`);
   parts.push(
-    `Měsíc: ${
-      filterState.month === 'all'
-        ? 'Všechny'
-        : CZECH_MONTHS[filterState.month] || filterState.month
+    `${isEn ? 'Year' : 'Rok'}: ${
+      filterState.year === 'all' ? (isEn ? 'All' : 'Všechny') : filterState.year
     }`
   );
   parts.push(
-    `Účastník: ${filterState.participant === 'all' ? 'Všichni' : filterState.participant}`
+    `${isEn ? 'Month' : 'Měsíc'}: ${
+      filterState.month === 'all'
+        ? isEn
+          ? 'All'
+          : 'Všechny'
+        : months[filterState.month] || filterState.month
+    }`
   );
   parts.push(
-    `Aktivita: ${
+    `${isEn ? 'Participant' : 'Účastník'}: ${
+      filterState.participant === 'all'
+        ? isEn
+          ? 'All'
+          : 'Všichni'
+        : filterState.participant
+    }`
+  );
+  parts.push(
+    `${isEn ? 'Activity' : 'Aktivita'}: ${
       !filterState.activity || filterState.activity === 'all'
-        ? 'Všechny'
-        : ACTIVITY_LABELS[filterState.activity] || filterState.activity
+        ? isEn
+          ? 'All'
+          : 'Všechny'
+        : activities[filterState.activity] || filterState.activity
     }`
   );
   return parts.join('  •  ');
@@ -297,8 +339,10 @@ function drawCompletedMilestoneCard(
   y: number,
   w: number,
   h: number,
-  milestone: MilestoneStatus
+  milestone: MilestoneStatus,
+  lang: Language = getStoredLanguage()
 ) {
+  const isEn = lang === 'en';
   ctx.save();
 
   // Warm amber/gold background card
@@ -336,13 +380,17 @@ function drawCompletedMilestoneCard(
   ctx.textAlign = 'left';
   ctx.fillStyle = '#b45309';
   ctx.font = 'bold 14px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-  ctx.fillText('🏆 SPLNĚNÝ MILNÍK', x + 124, y + 34);
+  ctx.fillText(isEn ? '🏆 COMPLETED MILESTONE' : '🏆 SPLNĚNÝ MILNÍK', x + 124, y + 34);
 
   if (milestone.completedDate) {
     ctx.textAlign = 'right';
     ctx.fillStyle = '#92400e';
     ctx.font = 'bold 15px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    ctx.fillText(`Splněno: ${milestone.completedDate}`, x + w - 24, y + 34);
+    ctx.fillText(
+      `${isEn ? 'Completed' : 'Splněno'}: ${milestone.completedDate}`,
+      x + w - 24,
+      y + 34
+    );
     ctx.textAlign = 'left';
   }
 
@@ -362,7 +410,10 @@ function drawCompletedMilestoneCard(
     ctx.fillStyle = '#047857';
     ctx.font = 'bold 15px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     ctx.fillText(
-      `Pokořeno na trase: ${milestone.completedTripName}`.slice(0, 90),
+      `${isEn ? 'Unlocked on trail' : 'Pokořeno na trase'}: ${milestone.completedTripName}`.slice(
+        0,
+        90
+      ),
       x + 124,
       y + 118
     );
@@ -372,9 +423,10 @@ function drawCompletedMilestoneCard(
   if (milestone.humor) {
     ctx.fillStyle = '#78350f';
     ctx.font = 'italic 14px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    const cleanHumor = `„${milestone.humor.replace(/\s+/g, ' ').trim()}“`;
+    const trimmed = milestone.humor.replace(/\s+/g, ' ').trim();
+    const cleanHumor = isEn ? `“${trimmed}”` : `„${trimmed}“`;
     ctx.fillText(
-      cleanHumor.length > 105 ? cleanHumor.slice(0, 102) + '...“' : cleanHumor,
+      cleanHumor.length > 105 ? cleanHumor.slice(0, 102) + (isEn ? '...”' : '...“') : cleanHumor,
       x + 124,
       y + 144
     );
@@ -456,8 +508,16 @@ function drawUncompletedMilestoneBox(
 export function exportFilteredHikesToPdf(
   hikes: Hike[],
   filterState: FilterState,
-  options: { autoPrint?: boolean; filename?: string; milestones?: MilestoneStatus[] } = {}
+  options: {
+    autoPrint?: boolean;
+    filename?: string;
+    milestones?: MilestoneStatus[];
+    lang?: Language;
+  } = {}
 ): void {
+  const lang = options.lang || getStoredLanguage();
+  const isEn = lang === 'en';
+  const brandTitle = isEn ? 'Mountain Journal & Trail Archive' : 'Horský zápisník & Archív tras';
   const PAGE_W = 1240;
   const PAGE_H = 1754;
   const MARGIN_X = 70;
@@ -518,19 +578,21 @@ export function exportFilteredHikesToPdf(
       ctx.fillStyle = '#065f46';
       ctx.font = 'bold 34px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Horský zápisník & Archív tras', PAGE_W / 2, y + 52);
+      ctx.fillText(brandTitle, PAGE_W / 2, y + 52);
 
       ctx.fillStyle = '#047857';
       ctx.font = '600 20px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       ctx.fillText(
-        `Chronologický přehled tras a milníků  •  ${hikes.length} tras (${totalKm.toFixed(1)} km)  •  Splněno ${completedMilestones.length}/${evaluatedMilestones.length} milníků`,
+        isEn
+          ? `Chronological overview of trails & milestones  •  ${hikes.length} trails (${totalKm.toFixed(1)} km)  •  ${completedMilestones.length}/${evaluatedMilestones.length} milestones completed`
+          : `Chronologický přehled tras a milníků  •  ${hikes.length} tras (${totalKm.toFixed(1)} km)  •  Splněno ${completedMilestones.length}/${evaluatedMilestones.length} milníků`,
         PAGE_W / 2,
         y + 86
       );
 
       ctx.fillStyle = '#475569';
       ctx.font = '500 17px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.fillText(formatFilterSummary(filterState), PAGE_W / 2, y + 115);
+      ctx.fillText(formatFilterSummary(filterState, lang), PAGE_W / 2, y + 115);
 
       ctx.textAlign = 'left';
       y += 165;
@@ -548,7 +610,13 @@ export function exportFilteredHikesToPdf(
     ctx.fillStyle = '#64748b';
     ctx.font = 'italic 22px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Žádné trasy neodpovídají zvoleným filtrům.', PAGE_W / 2, cursorY + 80);
+    ctx.fillText(
+      isEn
+        ? 'No trails match the selected filters.'
+        : 'Žádné trasy neodpovídají zvoleným filtrům.',
+      PAGE_W / 2,
+      cursorY + 80
+    );
     ctx.textAlign = 'left';
     cursorY += 120;
   }
@@ -576,7 +644,7 @@ export function exportFilteredHikesToPdf(
     // Title & Date header
     ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 23px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    const titleStr = `${idx + 1}. ${hike.name || 'Výšlap'}`;
+    const titleStr = `${idx + 1}. ${hike.name || (isEn ? 'Hike' : 'Výšlap')}`;
     ctx.fillText(titleStr.slice(0, 62), MARGIN_X + 26, cursorY + 40);
 
     const dateStr = getDisplayDateRange(hike);
@@ -597,13 +665,13 @@ export function exportFilteredHikesToPdf(
     // Distance & participants row
     ctx.fillStyle = '#047857';
     ctx.font = 'bold 18px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    const distText = `Vzdálenost: ${getEffectiveHikeDistanceKm(hike)} km`;
+    const distText = `${isEn ? 'Distance' : 'Vzdálenost'}: ${getEffectiveHikeDistanceKm(hike)} km`;
     ctx.fillText(distText, MARGIN_X + 26, cursorY + 84);
 
     if (hike.participants) {
       ctx.fillStyle = '#475569';
       ctx.font = '500 17px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      const partText = `Účastníci: ${hike.participants}`;
+      const partText = `${isEn ? 'Participants' : 'Účastníci'}: ${hike.participants}`;
       ctx.fillText(partText.slice(0, 75), MARGIN_X + 250, cursorY + 84);
     }
 
@@ -652,14 +720,14 @@ export function exportFilteredHikesToPdf(
     ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 13px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('TVAR TRASY', box1X + box1W / 2, boxY + 22);
+    ctx.fillText(isEn ? 'ROUTE SHAPE' : 'TVAR TRASY', box1X + box1W / 2, boxY + 22);
 
     if (allCoords.length > 0) {
       drawShapeToRect(ctx, box1X + 10, boxY + 28, box1W - 20, boxH - 34, allCoords, shapeBoundaries);
     } else {
       ctx.fillStyle = '#94a3b8';
       ctx.font = 'italic 16px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.fillText('Bez mapových bodů', box1X + box1W / 2, boxY + boxH / 2 + 8);
+      ctx.fillText(isEn ? 'No map points' : 'Bez mapových bodů', box1X + box1W / 2, boxY + boxH / 2 + 8);
     }
 
     // Right box: Výškový profil
@@ -672,7 +740,7 @@ export function exportFilteredHikesToPdf(
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 13px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    ctx.fillText('VÝŠKOVÝ PROFIL', box2X + box2W / 2, boxY + 22);
+    ctx.fillText(isEn ? 'ELEVATION PROFILE' : 'VÝŠKOVÝ PROFIL', box2X + box2W / 2, boxY + 22);
     ctx.textAlign = 'left';
 
     if (ptsWithEle.length > 1) {
@@ -698,7 +766,7 @@ export function exportFilteredHikesToPdf(
       ctx.fillStyle = '#94a3b8';
       ctx.font = 'italic 16px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Bez výškových dat', box2X + box2W / 2, boxY + boxH / 2 + 8);
+      ctx.fillText(isEn ? 'No elevation data' : 'Bez výškových dat', box2X + box2W / 2, boxY + boxH / 2 + 8);
       ctx.textAlign = 'left';
     }
 
@@ -734,7 +802,8 @@ export function exportFilteredHikesToPdf(
         cursorY,
         CONTENT_W,
         mCardH,
-        milestone
+        milestone,
+        lang
       );
       cursorY += mCardH + 22;
     });
@@ -753,7 +822,8 @@ export function exportFilteredHikesToPdf(
       cursorY,
       CONTENT_W,
       mCardH,
-      milestone
+      milestone,
+      lang
     );
     cursorY += mCardH + 22;
   });
@@ -780,7 +850,9 @@ export function exportFilteredHikesToPdf(
     currentPage.ctx.fillStyle = '#334155';
     currentPage.ctx.font = 'bold 21px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     currentPage.ctx.fillText(
-      `🎯 Nesplněné milníky (${uncompletedMilestones.length}) – čekají na pokoření`,
+      isEn
+        ? `🎯 Upcoming milestones (${uncompletedMilestones.length}) – waiting to be unlocked`
+        : `🎯 Nesplněné milníky (${uncompletedMilestones.length}) – čekají na pokoření`,
       MARGIN_X + 24,
       cursorY + 37
     );
@@ -828,7 +900,9 @@ export function exportFilteredHikesToPdf(
     ctx.font = '500 15px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
-      `Horský zápisník & Archív tras  •  Strana ${idx + 1} z ${pages.length}`,
+      isEn
+        ? `${brandTitle}  •  Page ${idx + 1} of ${pages.length}`
+        : `${brandTitle}  •  Strana ${idx + 1} z ${pages.length}`,
       PAGE_W / 2,
       PAGE_H - 32
     );
@@ -844,6 +918,8 @@ export function exportFilteredHikesToPdf(
     pdf.autoPrint();
   }
 
-  const defaultName = `horsky-zapisnik-sestava-${new Date().toISOString().slice(0, 10)}.pdf`;
+  const defaultName = `${
+    isEn ? 'mountain-journal-report' : 'horsky-zapisnik-sestava'
+  }-${new Date().toISOString().slice(0, 10)}.pdf`;
   pdf.save(options.filename || defaultName);
 }

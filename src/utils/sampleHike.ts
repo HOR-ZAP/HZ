@@ -1,5 +1,6 @@
 import { HikeActivity, RoutePart } from '../types';
 import { calculateCoordsDistanceKm, parseGpxXml } from './gpxParser';
+import { pickLang } from '../i18n/LanguageContext';
 
 export interface SampleHikePayload {
   name: string;
@@ -57,13 +58,23 @@ async function fetchSampleGpx(asset: SampleGpxAsset): Promise<{
 
   const response = await fetch(url);
   if (!response.ok) {
-    throw new Error(`Nepodařilo se načíst ukázkový GPX soubor (${asset.gpxName}).`);
+    throw new Error(
+      pickLang(
+        `Nepodařilo se načíst ukázkový GPX soubor (${asset.gpxName}).`,
+        `Failed to load sample GPX file (${asset.gpxName}).`
+      )
+    );
   }
 
   const gpxData = await response.text();
   const coordinates = parseGpxXml(gpxData);
   if (coordinates.length < 2) {
-    throw new Error(`Ukázkový GPX soubor (${asset.gpxName}) neobsahuje platné souřadnice.`);
+    throw new Error(
+      pickLang(
+        `Ukázkový GPX soubor (${asset.gpxName}) neobsahuje platné souřadnice.`,
+        `Sample GPX file (${asset.gpxName}) does not contain valid coordinates.`
+      )
+    );
   }
 
   const distanceKm = Math.round(calculateCoordsDistanceKm(coordinates) * 10) / 10;
@@ -78,11 +89,17 @@ export async function loadSampleHikesPayloads(): Promise<SampleHikePayload[]> {
 
   return [
     {
-      name: 'Ukázka: Králický Sněžník ze Stříbrnic',
+      name: pickLang(
+        'Ukázka: Králický Sněžník ze Stříbrnic',
+        'Sample: Králický Sněžník Loop from Stříbrnice'
+      ),
       distance: sneznikGpx.distanceKm,
       date: daysAgoIso(7),
-      participants: 'Turista',
-      note: 'Ukázkový horský okruh ze Stříbrnic na vrchol Králického Sněžníku (1 415 m n. m.) s převýšením přes 950 m. Tuto trasu můžete kdykoli upravit nebo smazat.',
+      participants: pickLang('Turista', 'Hiker'),
+      note: pickLang(
+        'Ukázkový horský okruh ze Stříbrnic na vrchol Králického Sněžníku (1 415 m n. m.) s převýšením přes 950 m. Tuto trasu můžete kdykoli upravit nebo smazat.',
+        'Sample mountain loop from Stříbrnice to the summit of Králický Sněžník (1,415 m) with over 950 m elevation gain. You can edit or delete this hike anytime.'
+      ),
       activity: 'hiking',
       routes: [
         {
@@ -102,11 +119,17 @@ export async function loadSampleHikesPayloads(): Promise<SampleHikePayload[]> {
       ],
     },
     {
-      name: 'Ukázka: Beskydy – okruh na Lysou horu',
+      name: pickLang(
+        'Ukázka: Beskydy – okruh na Lysou horu',
+        'Sample: Beskydy – Lysá hora Summit Loop'
+      ),
       distance: lysaGpx.distanceKm,
       date: daysAgoIso(21),
-      participants: 'Turista',
-      note: 'Ukázkový beskydský výstup na královnu Moravskoslezských Beskyd – Lysou horu (1 320 m n. m.). Tuto trasu můžete kdykoli upravit nebo smazat.',
+      participants: pickLang('Turista', 'Hiker'),
+      note: pickLang(
+        'Ukázkový beskydský výstup na královnu Moravskoslezských Beskyd – Lysou horu (1 320 m n. m.). Tuto trasu můžete kdykoli upravit nebo smazat.',
+        'Sample climb to the highest peak of the Moravian-Silesian Beskids – Lysá hora (1,320 m). You can edit or delete this hike anytime.'
+      ),
       activity: 'hiking',
       routes: [
         {
@@ -132,10 +155,16 @@ export async function loadSamplePlannedRoutePayload(): Promise<SamplePlannedRout
   const sumavaGpx = await fetchSampleGpx(SAMPLE_GPX_ASSETS.sumavaPlechy);
 
   return {
-    name: 'Ukázkový plán: Šumava – Plechý a Třístoličník',
+    name: pickLang(
+      'Ukázkový plán: Šumava – Plechý a Třístoličník',
+      'Sample Plan: Šumava – Plechý & Třístoličník Ridge'
+    ),
     distance: sumavaGpx.distanceKm,
     link: '',
-    note: 'Ukázková plánovaná šumavská hřebenovka z Nové Pece kolem Plešného jezera přes Plechý (1 370 m n. m.) a Třístoličník až do Nového Údolí.',
+    note: pickLang(
+      'Ukázková plánovaná šumavská hřebenovka z Nové Pece kolem Plešného jezera přes Plechý (1 370 m n. m.) a Třístoličník až do Nového Údolí.',
+      'Sample planned Bohemian Forest ridge trek from Nová Pec past Plešné Lake over Plechý (1,370 m) and Třístoličník to Nové Údolí.'
+    ),
     color: '#0284c7',
     routes: [
       {

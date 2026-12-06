@@ -1,11 +1,15 @@
+import { getStoredLanguage } from '../i18n/LanguageContext';
+
 export function formatCzechDate(dateString?: string | null): string {
   if (!dateString) return '';
   const d = new Date(dateString);
   if (isNaN(d.getTime())) {
-    // If it's already in Czech format e.g. "12. 5. 2024"
     return String(dateString);
   }
-  return d.toLocaleDateString('cs-CZ');
+  const lang = getStoredLanguage();
+  return lang === 'en'
+    ? d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+    : d.toLocaleDateString('cs-CZ');
 }
 
 export function parseSafeDate(dateStr?: string | null): Date | null {

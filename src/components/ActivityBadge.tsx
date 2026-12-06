@@ -1,10 +1,12 @@
 import React from 'react';
 import { Bike } from 'lucide-react';
 import { HikeActivity } from '../types';
+import { useLanguage, pickLang, Language } from '../i18n/LanguageContext';
 
 export interface ActivityOption {
   id: HikeActivity;
   label: string;
+  labelEn: string;
   colorClass: string;
   activeBgClass: string;
   badgeClass: string;
@@ -14,6 +16,7 @@ export const ACTIVITY_OPTIONS: ActivityOption[] = [
   {
     id: 'hiking',
     label: 'Turistika',
+    labelEn: 'Hiking',
     colorClass: 'text-emerald-700',
     activeBgClass: 'bg-emerald-600 text-white border-emerald-600 shadow-xs',
     badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -21,6 +24,7 @@ export const ACTIVITY_OPTIONS: ActivityOption[] = [
   {
     id: 'running',
     label: 'Běh',
+    labelEn: 'Running',
     colorClass: 'text-amber-700',
     activeBgClass: 'bg-amber-600 text-white border-amber-600 shadow-xs',
     badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -28,11 +32,19 @@ export const ACTIVITY_OPTIONS: ActivityOption[] = [
   {
     id: 'cycling',
     label: 'Kolo',
+    labelEn: 'Cycling',
     colorClass: 'text-sky-700',
     activeBgClass: 'bg-sky-600 text-white border-sky-600 shadow-xs',
     badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
   },
 ];
+
+export function getActivityLabel(activity: HikeActivity | undefined, lang?: Language): string {
+  if (!activity) return '';
+  const option = ACTIVITY_OPTIONS.find((o) => o.id === activity);
+  if (!option) return '';
+  return pickLang(option.label, option.labelEn, lang);
+}
 
 export function normalizeHikeActivity(raw: unknown): HikeActivity | undefined {
   if (!raw || typeof raw !== 'string') return undefined;
@@ -98,9 +110,11 @@ export const ActivityIcon: React.FC<{
   showLabel?: boolean;
   size?: 'sm' | 'md';
 }> = ({ activity, showLabel = false, size = 'sm' }) => {
+  const { lang, t } = useLanguage();
   if (!activity) return null;
   const option = ACTIVITY_OPTIONS.find((o) => o.id === activity);
   if (!option) return null;
+  const label = lang === 'en' ? option.labelEn : option.label;
 
   return (
     <span
@@ -113,14 +127,14 @@ export const ActivityIcon: React.FC<{
           ? 'w-5 h-5'
           : 'w-6 h-6'
       }`}
-      title={`Aktivita: ${option.label}`}
-      aria-label={`Aktivita: ${option.label}`}
+      title={`${t('Aktivita', 'Activity')}: ${label}`}
+      aria-label={`${t('Aktivita', 'Activity')}: ${label}`}
     >
       <ActivitySvg
         activity={activity}
         className={size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'}
       />
-      {showLabel && <span>{option.label}</span>}
+      {showLabel && <span>{label}</span>}
     </span>
   );
 };

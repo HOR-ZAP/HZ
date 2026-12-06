@@ -78,8 +78,10 @@ import { evaluateMilestonesForParticipant } from './utils/milestonesUtils';
 import { sendMilestoneEmailNotification, downloadMilestoneCardPng } from './utils/milestoneCardGenerator';
 import { useOfflineMode } from './utils/offlineManager';
 import { loadSampleHikesPayloads, loadSamplePlannedRoutePayload } from './utils/sampleHike';
+import { useLanguage } from './i18n/LanguageContext';
 
 export default function App() {
+  const { t, brandName, brandFullName, logoBannerUrl } = useLanguage();
   const [activeTab, setActiveTab] = useState<ActiveTab>('map');
   const [hikes, setHikes] = useState<Hike[]>([]);
   const [plannedRoutes, setPlannedRoutes] = useState<PlannedRoute[]>([]);
@@ -290,12 +292,15 @@ export default function App() {
       setManualOffline(enabled);
       showToast(
         enabled
-          ? 'Ruční offline režim byl zapnut. Aplikace pracuje z uložených dat a map.'
-          : 'Ruční offline režim byl vypnut.',
+          ? t(
+              'Ruční offline režim byl zapnut. Aplikace pracuje z uložených dat a map.',
+              'Manual offline mode enabled. The app now uses saved local data and maps.'
+            )
+          : t('Ruční offline režim byl vypnut.', 'Manual offline mode disabled.'),
         enabled ? 'warning' : 'success'
       );
     },
-    [setManualOffline, showToast]
+    [setManualOffline, showToast, t]
   );
 
   // Google Drive Auth & Sync handlers
@@ -318,18 +323,31 @@ export default function App() {
           showToast(err.message, 'warning');
         } else {
           const e = err as Error;
-          showToast(e?.message || 'Nepodařilo se zkontrolovat zálohu na Google Disku.', 'error');
+          showToast(
+            e?.message ||
+              t(
+                'Nepodařilo se zkontrolovat zálohu na Google Disku.',
+                'Failed to check Google Drive backup.'
+              ),
+            'error'
+          );
         }
       } finally {
         setIsDriveBusy(false);
       }
     },
-    [showToast]
+    [showToast, t]
   );
 
   const handleGoogleSignIn = useCallback(async () => {
     if (isOffline) {
-      showToast('Pro přihlášení ke Google Disku vypněte offline režim.', 'warning');
+      showToast(
+        t(
+          'Pro přihlášení ke Google Disku vypněte offline režim.',
+          'Disable offline mode to sign in to Google Drive.'
+        ),
+        'warning'
+      );
       return;
     }
     setIsDriveBusy(true);
@@ -339,14 +357,17 @@ export default function App() {
       setHasActiveDriveToken(true);
       const info = await findDriveBackupFile(accessToken);
       setDriveBackupInfo(info);
-      showToast('Google Disk byl úspěšně připojen.', 'success');
+      showToast(t('Google Disk byl úspěšně připojen.', 'Google Drive connected successfully.'), 'success');
     } catch (err: unknown) {
       const e = err as Error;
-      showToast(e?.message || 'Přihlášení přes Google se nezdařilo.', 'error');
+      showToast(
+        e?.message || t('Přihlášení přes Google se nezdařilo.', 'Google sign-in failed.'),
+        'error'
+      );
     } finally {
       setIsDriveBusy(false);
     }
-  }, [isOffline, showToast]);
+  }, [isOffline, showToast, t]);
 
   const handleGoogleSignOut = useCallback(async () => {
     try {
@@ -354,11 +375,17 @@ export default function App() {
       setGoogleUser(null);
       setHasActiveDriveToken(false);
       setDriveBackupInfo(null);
-      showToast('Google účet byl odhlášen. Lokální data v zařízení zůstala zachována.', 'success');
+      showToast(
+        t(
+          'Google účet byl odhlášen. Lokální data v zařízení zůstala zachována.',
+          'Signed out of Google. Your local data remains safely stored on this device.'
+        ),
+        'success'
+      );
     } catch {
-      showToast('Odhlášení se nezdařilo.', 'error');
+      showToast(t('Odhlášení se nezdařilo.', 'Sign-out failed.'), 'error');
     }
-  }, [showToast]);
+  }, [showToast, t]);
 
   const handleRequestDriveBackup = useCallback(() => {
     if (!isPro) {
@@ -367,17 +394,26 @@ export default function App() {
     }
     const token = getAccessToken();
     if (!token) {
-      showToast('Přihlaste se prosím znovu k Google Disku.', 'warning');
+      showToast(
+        t('Přihlaste se prosím znovu k Google Disku.', 'Please sign in to Google Drive again.'),
+        'warning'
+      );
       return;
     }
 
     setConfirmModal({
       isOpen: true,
-      title: 'Uložit zálohu na Google Disk',
+      title: t('Uložit zálohu na Google Disk', 'Save backup to Google Drive'),
       message: driveBackupInfo
-        ? `Chystáte se přepsat soubor "${driveBackupInfo.name}" na vašem Google Disku aktuálním archívem (${hikes.length} výšlapů, ${plannedRoutes.length} plánovaných tras). Přejete si pokračovat?`
-        : `Chystáte se vytvořit záložní soubor "horsky-zapisnik-zaloha.json" na vašem Google Disku (${hikes.length} výšlapů, ${plannedRoutes.length} plánovaných tras). Přejete si pokračovat?`,
-      confirmText: 'Ano, uložit na Google Disk',
+        ? t(
+            `Chystáte se přepsat soubor "${driveBackupInfo.name}" na vašem Google Disku aktuálním archívem (${hikes.length} výšlapů, ${plannedRoutes.length} plánovaných tras). Přejete si pokračovat?`,
+            `You are about to overwrite "${driveBackupInfo.name}" on your Google Drive with your current archive (${hikes.length} hikes, ${plannedRoutes.length} planned routes). Continue?`
+          )
+        : t(
+            `Chystáte se vytvořit záložní soubor "horsky-zapisnik-zaloha.json" na vašem Google Disku (${hikes.length} výšlapů, ${plannedRoutes.length} plánovaných tras). Přejete si pokračovat?`,
+            `You are about to create backup file "horsky-zapisnik-zaloha.json" on your Google Drive (${hikes.length} hikes, ${plannedRoutes.length} planned routes). Continue?`
+          ),
+      confirmText: t('Ano, uložit na Google Disk', 'Yes, save to Google Drive'),
       isDestructive: false,
       onConfirm: async () => {
         setConfirmModal((prev) => ({ ...prev, isOpen: false }));
@@ -386,8 +422,8 @@ export default function App() {
           const updatedInfo = await uploadBackupToDrive(
             token,
             {
-              version: '4.2.0-pro',
-              app: 'Horský zápisník a Archív tras',
+              version: '4.3.0-pro',
+              app: brandFullName,
               exportedAt: new Date().toISOString(),
               hikes,
               plannedRoutes,
@@ -396,7 +432,13 @@ export default function App() {
             driveBackupInfo?.id
           );
           setDriveBackupInfo(updatedInfo);
-          showToast('Záloha byla úspěšně uložena na váš Google Disk.', 'success');
+          showToast(
+            t(
+              'Záloha byla úspěšně uložena na váš Google Disk.',
+              'Backup successfully saved to your Google Drive.'
+            ),
+            'success'
+          );
         } catch (err: unknown) {
           if (err instanceof DriveAuthExpiredError) {
             clearAccessToken();
@@ -404,7 +446,10 @@ export default function App() {
             showToast(err.message, 'warning');
           } else {
             const e = err as Error;
-            showToast(e?.message || 'Uložení na Google Disk se nezdařilo.', 'error');
+            showToast(
+              e?.message || t('Uložení na Google Disk se nezdařilo.', 'Google Drive backup failed.'),
+              'error'
+            );
           }
         } finally {
           setIsDriveBusy(false);
@@ -419,6 +464,8 @@ export default function App() {
     plannedRoutes,
     participantProfiles,
     showToast,
+    brandFullName,
+    t,
   ]);
 
   const handleRequestDriveRestore = useCallback(() => {
@@ -428,15 +475,24 @@ export default function App() {
     }
     const token = getAccessToken();
     if (!token || !driveBackupInfo) {
-      showToast('Na Google Disku nebyla nalezena žádná záloha k obnovení.', 'warning');
+      showToast(
+        t(
+          'Na Google Disku nebyla nalezena žádná záloha k obnovení.',
+          'No backup found on Google Drive to restore.'
+        ),
+        'warning'
+      );
       return;
     }
 
     setConfirmModal({
       isOpen: true,
-      title: 'Obnovit archív z Google Disku',
-      message: `Chystáte se stáhnout zálohu "${driveBackupInfo.name}" z Google Disku a nahradit aktuální lokální data v tomto zařízení. Přejete si pokračovat?`,
-      confirmText: 'Ano, obnovit z Google Disku',
+      title: t('Obnovit archív z Google Disku', 'Restore archive from Google Drive'),
+      message: t(
+        `Chystáte se stáhnout zálohu "${driveBackupInfo.name}" z Google Disku a nahradit aktuální lokální data v tomto zařízení. Přejete si pokračovat?`,
+        `You are about to download backup "${driveBackupInfo.name}" from Google Drive and replace local data on this device. Continue?`
+      ),
+      confirmText: t('Ano, obnovit z Google Disku', 'Yes, restore from Drive'),
       isDestructive: true,
       onConfirm: async () => {
         setConfirmModal((prev) => ({ ...prev, isOpen: false }));
@@ -458,7 +514,10 @@ export default function App() {
           setSelectedPlannedRouteId(null);
 
           showToast(
-            `Obnoveno ${restoredHikes.length} výšlapů a ${restoredPlanned.length} plánovaných tras z Google Disku.`,
+            t(
+              `Obnoveno ${restoredHikes.length} výšlapů a ${restoredPlanned.length} plánovaných tras z Google Disku.`,
+              `Restored ${restoredHikes.length} hikes and ${restoredPlanned.length} planned routes from Google Drive.`
+            ),
             'success'
           );
         } catch (err: unknown) {
@@ -468,14 +527,18 @@ export default function App() {
             showToast(err.message, 'warning');
           } else {
             const e = err as Error;
-            showToast(e?.message || 'Obnovení z Google Disku se nezdařilo.', 'error');
+            showToast(
+              e?.message ||
+                t('Obnovení z Google Disku se nezdařilo.', 'Restore from Google Drive failed.'),
+              'error'
+            );
           }
         } finally {
           setIsDriveBusy(false);
         }
       },
     });
-  }, [isPro, openAccountModal, driveBackupInfo, showToast]);
+  }, [isPro, openAccountModal, driveBackupInfo, showToast, t]);
 
   // License handlers
   const handleStartTrial = useCallback(async () => {
@@ -483,12 +546,21 @@ export default function App() {
       const next = await activateSevenDayTrial(licenseState);
       setLicenseState(next);
       setAccountModal((prev) => ({ ...prev, lockedFeature: null }));
-      showToast('7denní zkušební verze PRO byla aktivována! Všechny funkce jsou odemčeny.', 'success');
+      showToast(
+        t(
+          '7denní zkušební verze PRO byla aktivována! Všechny funkce jsou odemčeny.',
+          '7-day PRO trial activated! All features are now unlocked.'
+        ),
+        'success'
+      );
     } catch (err: unknown) {
       const e = err as Error;
-      showToast(e?.message || 'Zkušební verzi se nepodařilo spustit.', 'warning');
+      showToast(
+        e?.message || t('Zkušební verzi se nepodařilo spustit.', 'Failed to start free trial.'),
+        'warning'
+      );
     }
-  }, [licenseState, showToast]);
+  }, [licenseState, showToast, t]);
 
   const handleActivateLicenseKey = useCallback(
     async (key: string, email: string) => {
@@ -508,19 +580,27 @@ export default function App() {
   const handleRequestDeactivateLicense = useCallback(() => {
     setConfirmModal({
       isOpen: true,
-      title: 'Deaktivovat PRO licenci na tomto zařízení',
-      message:
+      title: t('Deaktivovat PRO licenci na tomto zařízení', 'Deactivate PRO license on this device'),
+      message: t(
         'Opravdu chcete přepnout aplikaci zpět do bezplatné verze Start? Vaše uložené výšlapy v zařízení zůstanou zachovány.',
-      confirmText: 'Ano, deaktivovat',
+        'Switch the app back to the free Start tier? All hikes stored on this device will remain intact.'
+      ),
+      confirmText: t('Ano, deaktivovat', 'Yes, deactivate'),
       isDestructive: true,
       onConfirm: async () => {
         const next = await deactivateToFree(licenseState);
         setLicenseState(next);
         setConfirmModal((prev) => ({ ...prev, isOpen: false }));
-        showToast('PRO licence byla na tomto zařízení deaktivována.', 'warning');
+        showToast(
+          t(
+            'PRO licence byla na tomto zařízení deaktivována.',
+            'PRO license deactivated on this device.'
+          ),
+          'warning'
+        );
       },
     });
-  }, [licenseState, showToast]);
+  }, [licenseState, showToast, t]);
 
   // Total stats (excluding non-contiguous transfers / přejezdy)
   const { totalDistance, totalTrips } = useMemo(() => {
@@ -593,7 +673,10 @@ export default function App() {
             milestone,
           });
           showToast(
-            `Účastník ${name} splnil milník "${milestone.title}"! Oznámení s milníkem bylo odesláno na ${email}.`,
+            t(
+              `Účastník ${name} splnil milník "${milestone.title}"! Oznámení s milníkem bylo odesláno na ${email}.`,
+              `Participant ${name} unlocked milestone "${milestone.title}"! Notification sent to ${email}.`
+            ),
             'success'
           );
         }
@@ -621,7 +704,7 @@ export default function App() {
         .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
       setHikes(updatedList);
       setEditingHike(null);
-      showToast('Výšlap byl úspěšně upraven', 'success');
+      showToast(t('Výšlap byl úspěšně upraven', 'Hike updated successfully'), 'success');
       await checkAndNotifyNewMilestones(previousHikes, updatedList, hikeData.participants);
     } else {
       if (!isPro && hikes.length >= FREE_MAX_HIKES) {
@@ -633,7 +716,10 @@ export default function App() {
         (b.date || '').localeCompare(a.date || '')
       );
       setHikes(updatedList);
-      showToast('Nový výšlap byl úspěšně uložen do zařízení', 'success');
+      showToast(
+        t('Nový výšlap byl úspěšně uložen do zařízení', 'New hike saved to device'),
+        'success'
+      );
       await checkAndNotifyNewMilestones(previousHikes, updatedList, hikeData.participants);
     }
   };
@@ -643,9 +729,12 @@ export default function App() {
     const hike = hikes.find((h) => h.id === id);
     setConfirmModal({
       isOpen: true,
-      title: 'Smazat záznam výšlapu',
-      message: `Opravdu chcete smazat výšlap "${hike?.name || 'Zvolený výšlap'}" z lokálního archívu?`,
-      confirmText: 'Ano, smazat',
+      title: t('Smazat záznam výšlapu', 'Delete hike record'),
+      message: t(
+        `Opravdu chcete smazat výšlap "${hike?.name || 'Zvolený výšlap'}" z lokálního archívu?`,
+        `Are you sure you want to delete "${hike?.name || 'Selected hike'}" from your local archive?`
+      ),
+      confirmText: t('Ano, smazat', 'Yes, delete'),
       isDestructive: true,
       onConfirm: async () => {
         try {
@@ -653,9 +742,9 @@ export default function App() {
           setHikes((prev) => prev.filter((h) => h.id !== id));
           if (editingHike?.id === id) setEditingHike(null);
           if (selectedTripId === id) setSelectedTripId(null);
-          showToast('Výšlap byl smazán', 'success');
+          showToast(t('Výšlap byl smazán', 'Hike deleted'), 'success');
         } catch {
-          showToast('Smazání výšlapu se nezdařilo', 'error');
+          showToast(t('Smazání výšlapu se nezdařilo', 'Failed to delete hike'), 'error');
         } finally {
           setConfirmModal((prev) => ({ ...prev, isOpen: false }));
         }
@@ -679,7 +768,7 @@ export default function App() {
       const existing = plannedRoutes.find((r) => r.id === editingId);
       const updated = await updateLocalPlannedRoute(editingId, routeData, existing?.createdAt);
       setPlannedRoutes((prev) => prev.map((r) => (r.id === editingId ? updated : r)));
-      showToast('Plánovaná trasa byla upravena', 'success');
+      showToast(t('Plánovaná trasa byla upravena', 'Planned route updated'), 'success');
       return editingId;
     } else {
       if (!isPro && plannedRoutes.length >= FREE_MAX_PLANNED) {
@@ -688,7 +777,7 @@ export default function App() {
       }
       const created = await addLocalPlannedRoute(routeData);
       setPlannedRoutes((prev) => [created, ...prev]);
-      showToast('Plánovaná trasa byla uložena', 'success');
+      showToast(t('Plánovaná trasa byla uložena', 'Planned route saved'), 'success');
       return created.id;
     }
   };
@@ -698,17 +787,20 @@ export default function App() {
     const target = plannedRoutes.find((r) => r.id === id);
     setConfirmModal({
       isOpen: true,
-      title: 'Smazat plánovanou trasu',
-      message: `Opravdu chcete odstranit plánovanou trasu "${target?.name || 'Zvolená trasa'}"?`,
-      confirmText: 'Ano, smazat',
+      title: t('Smazat plánovanou trasu', 'Delete planned route'),
+      message: t(
+        `Opravdu chcete odstranit plánovanou trasu "${target?.name || 'Zvolená trasa'}"?`,
+        `Are you sure you want to remove planned route "${target?.name || 'Selected route'}"?`
+      ),
+      confirmText: t('Ano, smazat', 'Yes, delete'),
       isDestructive: true,
       onConfirm: async () => {
         try {
           await deleteLocalPlannedRoute(id);
           setPlannedRoutes((prev) => prev.filter((r) => r.id !== id));
-          showToast('Plánovaná trasa byla smazána', 'success');
+          showToast(t('Plánovaná trasa byla smazána', 'Planned route deleted'), 'success');
         } catch {
-          showToast('Smazání plánované trasy se nezdařilo', 'error');
+          showToast(t('Smazání plánované trasy se nezdařilo', 'Failed to delete planned route'), 'error');
         } finally {
           setConfirmModal((prev) => ({ ...prev, isOpen: false }));
         }
@@ -732,7 +824,13 @@ export default function App() {
   // MapView cloud button -> opens Google Drive backup tab
   const handleRefreshCloud = async () => {
     if (isOffline) {
-      showToast('Jste v offline režimu – zobrazují se uložená lokální data.', 'warning');
+      showToast(
+        t(
+          'Jste v offline režimu – zobrazují se uložená lokální data.',
+          'You are offline – showing locally stored data.'
+        ),
+        'warning'
+      );
       return;
     }
     openAccountModal('drive');
@@ -769,16 +867,19 @@ export default function App() {
       setWelcomeDismissed(true);
       await setMetaValue('welcome_dismissed_v1', true);
       showToast(
-        'Načteny ukázkové trasy: Králický Sněžník, Lysá hora a plánovaná šumavská hřebenovka přes Plechý!',
+        t(
+          'Načteny ukázkové trasy: Králický Sněžník, Lysá hora a plánovaná šumavská hřebenovka přes Plechý!',
+          'Sample routes loaded: Králický Sněžník, Lysá hora & planned Šumava ridge trail via Plechý!'
+        ),
         'success'
       );
     } catch (err) {
       console.error('Failed to load sample routes:', err);
-      showToast('Nepodařilo se načíst ukázkové trasy.', 'error');
+      showToast(t('Nepodařilo se načíst ukázkové trasy.', 'Failed to load sample routes.'), 'error');
     } finally {
       setIsLoadingSample(false);
     }
-  }, [plannedRoutes.length, showToast]);
+  }, [plannedRoutes.length, showToast, t]);
 
   const handleDismissWelcome = useCallback(() => {
     setWelcomeDismissed(true);
@@ -801,7 +902,7 @@ export default function App() {
       const gpxString = event.target?.result as string;
       const coords = parseGpxXml(gpxString);
       if (!coords || coords.length === 0) {
-        showToast('Soubor GPX neobsahuje žádné body trasy.', 'error');
+        showToast(t('Soubor GPX neobsahuje žádné body trasy.', 'GPX file contains no track points.'), 'error');
         return;
       }
 
@@ -854,7 +955,7 @@ export default function App() {
       setSelectedTripId(saved.id);
       setSelectedMapIndex(null);
       setActiveTab('map');
-      showToast('GPX trasa byla uložena do archívu', 'success');
+      showToast(t('GPX trasa byla uložena do archívu', 'GPX route saved to archive'), 'success');
     };
     reader.readAsText(file);
     e.target.value = '';
@@ -863,7 +964,7 @@ export default function App() {
   // Export JSON backup (always available in Free & PRO)
   const handleExportJson = () => {
     if (hikes.length === 0 && plannedRoutes.length === 0) {
-      showToast('Zatím nemáte žádné záznamy k exportu.', 'warning');
+      showToast(t('Zatím nemáte žádné záznamy k exportu.', 'No records available to export yet.'), 'warning');
       return;
     }
     const cleanHikes = hikes.map((h) => ({
@@ -888,8 +989,8 @@ export default function App() {
     }));
 
     const backupBundle = {
-      version: '4.2.0-pro',
-      app: 'Horský zápisník a Archív tras',
+      version: '4.3.0-pro',
+      app: brandFullName,
       exportedAt: new Date().toISOString(),
       hikes: cleanHikes,
       plannedRoutes,
@@ -900,12 +1001,15 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `horsky-zapisnik-zaloha-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = t(
+      `horsky-zapisnik-zaloha-${new Date().toISOString().slice(0, 10)}.json`,
+      `mountain-journal-backup-${new Date().toISOString().slice(0, 10)}.json`
+    );
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    showToast('JSON záloha byla stažena', 'success');
+    showToast(t('JSON záloha byla stažena', 'JSON backup downloaded'), 'success');
   };
 
   // Export Excel (PRO)
@@ -915,11 +1019,17 @@ export default function App() {
       return;
     }
     if (hikes.length === 0) {
-      showToast('Zatím nemáte žádné záznamy k exportu.', 'warning');
+      showToast(t('Zatím nemáte žádné záznamy k exportu.', 'No records available to export yet.'), 'warning');
       return;
     }
-    exportHikesToExcel(hikes, `vyslapy_excel_${new Date().toISOString().slice(0, 10)}.xlsx`);
-    showToast('XLSX soubor byl vygenerován', 'success');
+    exportHikesToExcel(
+      hikes,
+      t(
+        `vyslapy_excel_${new Date().toISOString().slice(0, 10)}.xlsx`,
+        `mountain_journal_hikes_${new Date().toISOString().slice(0, 10)}.xlsx`
+      )
+    );
+    showToast(t('XLSX soubor byl vygenerován', 'XLSX spreadsheet generated'), 'success');
   };
 
   // Import JSON into local IndexedDB (supports both legacy array and full bundle)
@@ -945,7 +1055,13 @@ export default function App() {
             rawParticipants = obj.participants as Record<string, ParticipantProfile>;
           }
         } else {
-          showToast('Soubor neobsahuje platnou zálohu Horského zápisníku.', 'error');
+          showToast(
+            t(
+              'Soubor neobsahuje platnou zálohu Horského zápisníku.',
+              'File does not contain a valid Mountain Journal backup.'
+            ),
+            'error'
+          );
           return;
         }
 
@@ -956,11 +1072,16 @@ export default function App() {
 
         setConfirmModal({
           isOpen: true,
-          title: 'Nahrát zálohu do zařízení',
-          message: `Chystáte se nahrát ${rawHikes.length} výšlapů${
-            rawPlanned ? ` a ${rawPlanned.length} plánovaných tras` : ''
-          } do lokálního úložiště tohoto zařízení. Stávající záznamy budou nahrazeny. Přejete si pokračovat?`,
-          confirmText: 'Ano, importovat',
+          title: t('Nahrát zálohu do zařízení', 'Import backup to device'),
+          message: t(
+            `Chystáte se nahrát ${rawHikes.length} výšlapů${
+              rawPlanned ? ` a ${rawPlanned.length} plánovaných tras` : ''
+            } do lokálního úložiště tohoto zařízení. Stávající záznamy budou nahrazeny. Přejete si pokračovat?`,
+            `You are about to import ${rawHikes.length} hikes${
+              rawPlanned ? ` and ${rawPlanned.length} planned routes` : ''
+            } into local storage on this device. Existing records will be replaced. Continue?`
+          ),
+          confirmText: t('Ano, importovat', 'Yes, import'),
           isDestructive: true,
           onConfirm: async () => {
             try {
@@ -980,17 +1101,28 @@ export default function App() {
               }
 
               setSelectedTripId(null);
-              showToast(`Úspěšně importováno ${normalizedHikes.length} výšlapů!`, 'success');
+              showToast(
+                t(
+                  `Úspěšně importováno ${normalizedHikes.length} výšlapů!`,
+                  `Successfully imported ${normalizedHikes.length} hikes!`
+                ),
+                'success'
+              );
             } catch (err: unknown) {
               const errObj = err as Error;
-              showToast(`Chyba importu: ${errObj?.message || 'Neznámá chyba'}`, 'error');
+              showToast(
+                `${t('Chyba importu', 'Import error')}: ${
+                  errObj?.message || t('Neznámá chyba', 'Unknown error')
+                }`,
+                'error'
+              );
             } finally {
               setConfirmModal((prev) => ({ ...prev, isOpen: false }));
             }
           },
         });
       } catch {
-        showToast('Nepodařilo se přečíst JSON soubor.', 'error');
+        showToast(t('Nepodařilo se přečíst JSON soubor.', 'Failed to parse JSON file.'), 'error');
       }
     };
     reader.readAsText(file);
@@ -1006,19 +1138,19 @@ export default function App() {
             className={`absolute md:fixed inset-0 z-[9999] bg-[#fbfaf5] flex flex-col items-center justify-center select-none overflow-hidden transition-opacity duration-500 ${
               isAppAndMapLoaded ? 'opacity-0 pointer-events-none' : 'opacity-100'
             }`}
-            aria-label="Načítání aplikace Horský zápisník"
+            aria-label={t('Načítání aplikace Horský zápisník', 'Loading Mountain Journal')}
           >
             <div className="w-[90%] aspect-square md:w-[min(94vw,86vh)] md:h-[min(94vw,86vh)] flex items-center justify-center overflow-hidden">
               <img
-                src={`${import.meta.env.BASE_URL}assets/aistudio/Gemini_Generated_Image_sdhf1zsdhf1zsdhf_fd6937b9.jpg`}
-                alt="Horský zápisník logo"
+                src={logoBannerUrl}
+                alt={`${brandName} logo`}
                 className="w-full h-full object-cover scale-[1.06] mix-blend-multiply animate-pulse"
                 style={{ animationDuration: '2.8s' }}
               />
             </div>
             <div className="absolute bottom-6 sm:bottom-8 flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-stone-900/5 border border-stone-900/10 text-stone-700 text-xs sm:text-sm font-bold tracking-wide">
               <span className="w-2 h-2 rounded-full bg-emerald-600 animate-ping" />
-              <span>Načítání mapy a tras…</span>
+              <span>{t('Načítání mapy a tras…', 'Loading map & trails…')}</span>
             </div>
           </div>
         )}

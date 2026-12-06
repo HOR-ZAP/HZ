@@ -1,5 +1,6 @@
 import { Coordinate } from '../types';
 import { calculateDistanceKm } from '../utils/gpxParser';
+import { getStoredLanguage, Language, pickLang } from '../i18n/LanguageContext';
 
 const QLEVER_ENDPOINTS = [
   'https://qlever.dev/api/osm-planet',
@@ -47,9 +48,19 @@ export type ParkingAccessPolicy = 'public' | 'customers';
 export interface CategoryMeta<C extends string> {
   id: C;
   label: string;
+  labelEn: string;
   shortLabel: string;
+  shortLabelEn: string;
   color: string;
   hikerFriendlyRank: number;
+}
+
+export function getCategoryLabel<C extends string>(meta: CategoryMeta<C>, lang?: Language): string {
+  return (lang ?? getStoredLanguage()) === 'en' ? meta.labelEn : meta.label;
+}
+
+export function getCategoryShortLabel<C extends string>(meta: CategoryMeta<C>, lang?: Language): string {
+  return (lang ?? getStoredLanguage()) === 'en' ? meta.shortLabelEn : meta.shortLabel;
 }
 
 export interface AccommodationPlace {
@@ -173,13 +184,13 @@ export interface SearchParkingResult {
 // 1. Accommodation Categories & Metadata
 // ---------------------------------------------------------------------------
 export const ACCOMMODATION_CATEGORIES: CategoryMeta<AccommodationCategory>[] = [
-  { id: 'alpine_hut', label: 'Horské chaty a boudy', shortLabel: 'Horské chaty', color: '#059669', hikerFriendlyRank: 1 },
-  { id: 'guest_house', label: 'Penziony a priváty', shortLabel: 'Penziony', color: '#2563eb', hikerFriendlyRank: 2 },
-  { id: 'hostel', label: 'Turistické ubytovny', shortLabel: 'Ubytovny', color: '#7c3aed', hikerFriendlyRank: 3 },
-  { id: 'camp_site', label: 'Kempy a autokempy s chatkami', shortLabel: 'Kempy (chatky)', color: '#d97706', hikerFriendlyRank: 4 },
-  { id: 'chalet', label: 'Chaty a chalupy', shortLabel: 'Chatky', color: '#ea580c', hikerFriendlyRank: 5 },
-  { id: 'hotel', label: 'Hotely a motely', shortLabel: 'Hotely', color: '#475569', hikerFriendlyRank: 6 },
-  { id: 'apartment', label: 'Apartmány', shortLabel: 'Apartmány', color: '#0891b2', hikerFriendlyRank: 7 },
+  { id: 'alpine_hut', label: 'Horské chaty a boudy', labelEn: 'Mountain huts & lodges', shortLabel: 'Horské chaty', shortLabelEn: 'Mountain huts', color: '#059669', hikerFriendlyRank: 1 },
+  { id: 'guest_house', label: 'Penziony a priváty', labelEn: 'Guesthouses & B&Bs', shortLabel: 'Penziony', shortLabelEn: 'Guesthouses', color: '#2563eb', hikerFriendlyRank: 2 },
+  { id: 'hostel', label: 'Turistické ubytovny', labelEn: 'Hiker hostels', shortLabel: 'Ubytovny', shortLabelEn: 'Hostels', color: '#7c3aed', hikerFriendlyRank: 3 },
+  { id: 'camp_site', label: 'Kempy a autokempy s chatkami', labelEn: 'Campsites with cabins', shortLabel: 'Kempy (chatky)', shortLabelEn: 'Camps (cabins)', color: '#d97706', hikerFriendlyRank: 4 },
+  { id: 'chalet', label: 'Chaty a chalupy', labelEn: 'Chalets & cottages', shortLabel: 'Chatky', shortLabelEn: 'Chalets', color: '#ea580c', hikerFriendlyRank: 5 },
+  { id: 'hotel', label: 'Hotely a motely', labelEn: 'Hotels & motels', shortLabel: 'Hotely', shortLabelEn: 'Hotels', color: '#475569', hikerFriendlyRank: 6 },
+  { id: 'apartment', label: 'Apartmány', labelEn: 'Apartments', shortLabel: 'Apartmány', shortLabelEn: 'Apartments', color: '#0891b2', hikerFriendlyRank: 7 },
 ];
 
 export const CATEGORY_META_MAP: Record<
@@ -197,13 +208,13 @@ export const CATEGORY_META_MAP: Record<
 // 2. Gastronomy (Jídlo a pití) Categories & Metadata
 // ---------------------------------------------------------------------------
 export const GASTRO_CATEGORIES: CategoryMeta<GastroCategory>[] = [
-  { id: 'restaurant', label: 'Restaurace a horské hostince', shortLabel: 'Restaurace', color: '#dc2626', hikerFriendlyRank: 1 },
-  { id: 'pub', label: 'Hospody, pivnice a výčepy', shortLabel: 'Hospody', color: '#d97706', hikerFriendlyRank: 2 },
-  { id: 'forest_bar', label: 'Lesní bary a samoobslužné občerstvení', shortLabel: 'Lesní bary', color: '#059669', hikerFriendlyRank: 3 },
-  { id: 'biergarten', label: 'Pivní zahrádky a venkovní posezení', shortLabel: 'Zahrádky', color: '#65a30d', hikerFriendlyRank: 4 },
-  { id: 'refreshment', label: 'Občerstvení, bufety a bistra', shortLabel: 'Občerstvení', color: '#ea580c', hikerFriendlyRank: 5 },
-  { id: 'cafe', label: 'Kavárny a cukrárny', shortLabel: 'Kavárny', color: '#9333ea', hikerFriendlyRank: 6 },
-  { id: 'bar', label: 'Bary a vinárny', shortLabel: 'Bary', color: '#2563eb', hikerFriendlyRank: 7 },
+  { id: 'restaurant', label: 'Restaurace a horské hostince', labelEn: 'Restaurants & mountain inns', shortLabel: 'Restaurace', shortLabelEn: 'Restaurants', color: '#dc2626', hikerFriendlyRank: 1 },
+  { id: 'pub', label: 'Hospody, pivnice a výčepy', labelEn: 'Pubs & taprooms', shortLabel: 'Hospody', shortLabelEn: 'Pubs', color: '#d97706', hikerFriendlyRank: 2 },
+  { id: 'forest_bar', label: 'Lesní bary a samoobslužné občerstvení', labelEn: 'Forest bars & self-service stops', shortLabel: 'Lesní bary', shortLabelEn: 'Forest bars', color: '#059669', hikerFriendlyRank: 3 },
+  { id: 'biergarten', label: 'Pivní zahrádky a venkovní posezení', labelEn: 'Beer gardens & outdoor patios', shortLabel: 'Zahrádky', shortLabelEn: 'Beer gardens', color: '#65a30d', hikerFriendlyRank: 4 },
+  { id: 'refreshment', label: 'Občerstvení, bufety a bistra', labelEn: 'Snack bars, kiosks & bistros', shortLabel: 'Občerstvení', shortLabelEn: 'Snacks', color: '#ea580c', hikerFriendlyRank: 5 },
+  { id: 'cafe', label: 'Kavárny a cukrárny', labelEn: 'Cafés & bakeries', shortLabel: 'Kavárny', shortLabelEn: 'Cafés', color: '#9333ea', hikerFriendlyRank: 6 },
+  { id: 'bar', label: 'Bary a vinárny', labelEn: 'Bars & wine bars', shortLabel: 'Bary', shortLabelEn: 'Bars', color: '#2563eb', hikerFriendlyRank: 7 },
 ];
 
 export const GASTRO_CATEGORY_META_MAP: Record<
@@ -221,11 +232,11 @@ export const GASTRO_CATEGORY_META_MAP: Record<
 // 3. Parking (Parkování) Categories & Metadata
 // ---------------------------------------------------------------------------
 export const PARKING_CATEGORIES: CategoryMeta<ParkingCategory>[] = [
-  { id: 'surface', label: 'Venkovní parkoviště a odstavné plochy', shortLabel: 'Venkovní parkoviště', color: '#2563eb', hikerFriendlyRank: 1 },
-  { id: 'layby', label: 'Odstavná místa a zálivy u silnice', shortLabel: 'Stání u cesty', color: '#059669', hikerFriendlyRank: 2 },
-  { id: 'multi_storey', label: 'Parkovací domy', shortLabel: 'Parkovací domy', color: '#7c3aed', hikerFriendlyRank: 3 },
-  { id: 'underground', label: 'Podzemní garáže', shortLabel: 'Podzemní garáže', color: '#475569', hikerFriendlyRank: 4 },
-  { id: 'caravan', label: 'Stání pro karavany a obytná auta', shortLabel: 'Pro karavany', color: '#d97706', hikerFriendlyRank: 5 },
+  { id: 'surface', label: 'Venkovní parkoviště a odstavné plochy', labelEn: 'Surface parking lots', shortLabel: 'Venkovní parkoviště', shortLabelEn: 'Parking lots', color: '#2563eb', hikerFriendlyRank: 1 },
+  { id: 'layby', label: 'Odstavná místa a zálivy u silnice', labelEn: 'Roadside lay-bys & pullouts', shortLabel: 'Stání u cesty', shortLabelEn: 'Roadside lay-bys', color: '#059669', hikerFriendlyRank: 2 },
+  { id: 'multi_storey', label: 'Parkovací domy', labelEn: 'Multi-storey car parks', shortLabel: 'Parkovací domy', shortLabelEn: 'Car parks', color: '#7c3aed', hikerFriendlyRank: 3 },
+  { id: 'underground', label: 'Podzemní garáže', labelEn: 'Underground garages', shortLabel: 'Podzemní garáže', shortLabelEn: 'Underground', color: '#475569', hikerFriendlyRank: 4 },
+  { id: 'caravan', label: 'Stání pro karavany a obytná auta', labelEn: 'Campervan & RV parking', shortLabel: 'Pro karavany', shortLabelEn: 'Campervans', color: '#d97706', hikerFriendlyRank: 5 },
 ];
 
 export const PARKING_CATEGORY_META_MAP: Record<
@@ -331,7 +342,7 @@ export async function geocodeLocation(
   // 2. Fallback: OSM Nominatim
   const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
     clean
-  )}&limit=6&accept-language=cs`;
+  )}&limit=6&accept-language=${getStoredLanguage()}`;
   const nomRes = await fetch(nomUrl, { signal });
   if (!nomRes.ok) return [];
   const nomJson = await nomRes.json();
@@ -579,7 +590,10 @@ function isPubliclyUsableParking(tags: Record<string, string>): {
     return {
       usable: true,
       accessPolicy: 'customers',
-      accessNote: 'Pro návštěvníky / hosty areálu či restaurace',
+      accessNote: pickLang(
+        'Pro návštěvníky / hosty areálu či restaurace',
+        'For visitors / guests of the venue or restaurant'
+      ),
     };
   }
 
@@ -587,14 +601,20 @@ function isPubliclyUsableParking(tags: Record<string, string>): {
     return {
       usable: true,
       accessPolicy: 'public',
-      accessNote: 'Přístupné veřejnosti (příp. s místním povolením)',
+      accessNote: pickLang(
+        'Přístupné veřejnosti (příp. s místním povolením)',
+        'Open to the public (local permit may apply)'
+      ),
     };
   }
 
   return {
     usable: true,
     accessPolicy: 'public',
-    accessNote: 'Veřejně přístupné parkoviště / odstavná plocha',
+    accessNote: pickLang(
+      'Veřejně přístupné parkoviště / odstavná plocha',
+      'Publicly accessible parking lot / lay-by'
+    ),
   };
 }
 
@@ -645,7 +665,7 @@ function evaluateParkingFee(tags: Record<string, string>): {
   if (fee === 'no' || fee === 'false' || fee === 'none' || fee === 'free') {
     return {
       feePolicy: 'free',
-      feeNote: 'Parkování zdarma (potvrzeno v OSM)',
+      feeNote: pickLang('Parkování zdarma (potvrzeno v OSM)', 'Free parking (confirmed in OSM)'),
     };
   }
   if (
@@ -657,12 +677,18 @@ function evaluateParkingFee(tags: Record<string, string>): {
   ) {
     return {
       feePolicy: 'paid',
-      feeNote: charge && charge !== 'yes' ? `Placené parkoviště (${charge})` : 'Placené parkoviště (automat / poplatek)',
+      feeNote:
+        charge && charge !== 'yes'
+          ? pickLang(`Placené parkoviště (${charge})`, `Paid parking (${charge})`)
+          : pickLang('Placené parkoviště (automat / poplatek)', 'Paid parking (meter / fee)'),
     };
   }
   return {
     feePolicy: 'unknown',
-    feeNote: 'Poplatek v OSM neuveden (ověřte značení na místě)',
+    feeNote: pickLang(
+      'Poplatek v OSM neuveden (ověřte značení na místě)',
+      'Fee not specified in OSM (check local signs)'
+    ),
   };
 }
 
@@ -681,6 +707,23 @@ const SURFACE_LABELS_CZ: Record<string, string> = {
   dirt: 'Hlína / přírodní',
   grass: 'Travnatá plocha',
   grass_paver: 'Zatravňovací dlažba',
+};
+
+const SURFACE_LABELS_EN: Record<string, string> = {
+  asphalt: 'Asphalt',
+  paved: 'Paved surface',
+  concrete: 'Concrete',
+  paving_stones: 'Paving stones',
+  sett: 'Cobblestones',
+  cobblestone: 'Cobblestone',
+  gravel: 'Gravel',
+  fine_gravel: 'Fine gravel',
+  compacted: 'Compacted gravel',
+  unpaved: 'Unpaved',
+  ground: 'Natural ground',
+  dirt: 'Dirt / natural',
+  grass: 'Grass surface',
+  grass_paver: 'Grass pavers',
 };
 
 const CUISINE_LABELS_CZ: Record<string, string> = {
@@ -704,14 +747,36 @@ const CUISINE_LABELS_CZ: Record<string, string> = {
   kebab: 'Kebab',
 };
 
-function formatCuisineCz(raw?: string): string | undefined {
+const CUISINE_LABELS_EN: Record<string, string> = {
+  czech: 'Czech cuisine',
+  regional: 'Regional cuisine',
+  local: 'Homemade / local',
+  international: 'International',
+  pizza: 'Pizza',
+  italian: 'Italian',
+  burger: 'Burgers',
+  grill: 'Grill / steaks',
+  steak_house: 'Steakhouse',
+  fish: 'Fish',
+  coffee_shop: 'Coffee & cakes',
+  cake: 'Pastries & cakes',
+  ice_cream: 'Ice cream',
+  asian: 'Asian',
+  vietnamese: 'Vietnamese',
+  indian: 'Indian',
+  mexican: 'Mexican',
+  kebab: 'Kebab',
+};
+
+function formatCuisine(raw?: string): string | undefined {
   if (!raw) return undefined;
   const parts = raw
     .split(/[;,]/)
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
   if (parts.length === 0) return undefined;
-  const translated = parts.slice(0, 3).map((p) => CUISINE_LABELS_CZ[p] || p);
+  const labels = getStoredLanguage() === 'en' ? CUISINE_LABELS_EN : CUISINE_LABELS_CZ;
+  const translated = parts.slice(0, 3).map((p) => labels[p] || p);
   return translated.join(', ');
 }
 
@@ -731,7 +796,10 @@ function evaluatePetPolicy(
   if (excludedTokens.includes(rawPets) || excludedTokens.includes(rawDog)) {
     return {
       petPolicy: 'excluded',
-      petNote: 'V datech OSM uvedeno: vstup se psem zakázán',
+      petNote: pickLang(
+        'V datech OSM uvedeno: vstup se psem zakázán',
+        'Listed in OSM data: dogs not allowed'
+      ),
       petFee,
     };
   }
@@ -745,16 +813,19 @@ function evaluatePetPolicy(
     if (rawDog === 'outside' || rawPets === 'outside') {
       return {
         petPolicy: 'confirmed',
-        petNote: 'Pes povolen na venkovní zahrádce (OSM)',
+        petNote: pickLang(
+          'Pes povolen na venkovní zahrádce (OSM)',
+          'Dogs allowed on outdoor patio (OSM)'
+        ),
         petFee,
       };
     }
     const detail =
       rawDog === 'leashed' || rawPets === 'leashed' || rawDog === 'on_leash'
-        ? 'Pes povolen (na vodítku · potvrzeno v OSM)'
+        ? pickLang('Pes povolen (na vodítku · potvrzeno v OSM)', 'Dogs allowed (on leash · confirmed in OSM)')
         : context === 'gastro'
-          ? 'Vstup se psem potvrzen v datech OSM'
-          : 'Ubytování se psem potvrzeno v datech OSM';
+          ? pickLang('Vstup se psem potvrzen v datech OSM', 'Dog-friendly entry confirmed in OSM data')
+          : pickLang('Ubytování se psem potvrzeno v datech OSM', 'Dog-friendly stay confirmed in OSM data');
     return {
       petPolicy: 'confirmed',
       petNote: detail,
@@ -766,8 +837,14 @@ function evaluatePetPolicy(
     petPolicy: 'unverified',
     petNote:
       context === 'gastro'
-        ? 'Podmínky pro psa v OSM neuvedeny (na zahrádkách a v horských chatách obvykle bez problému)'
-        : 'Podmínky pro psa v OSM neuvedeny – ověřte při rezervaci nebo telefonicky',
+        ? pickLang(
+            'Podmínky pro psa v OSM neuvedeny (na zahrádkách a v horských chatách obvykle bez problému)',
+            'Dog policy not listed in OSM (patios and mountain huts are usually welcoming)'
+          )
+        : pickLang(
+            'Podmínky pro psa v OSM neuvedeny – ověřte při rezervaci nebo telefonicky',
+            'Dog policy not listed in OSM – please confirm when booking or by phone'
+          ),
     petFee,
   };
 }
@@ -784,13 +861,19 @@ function evaluateOneNightPolicy(
       if (nights >= 2) {
         return {
           oneNightPolicy: 'excluded',
-          oneNightNote: `Uvedeno minimum ${nights} nocí (${minStayStr})`,
+          oneNightNote: pickLang(
+            `Uvedeno minimum ${nights} nocí (${minStayStr})`,
+            `Minimum ${nights} nights listed (${minStayStr})`
+          ),
         };
       }
       if (nights === 1) {
         return {
           oneNightPolicy: 'ideal',
-          oneNightNote: 'Potvrzena možnost ubytování na 1 noc',
+          oneNightNote: pickLang(
+            'Potvrzena možnost ubytování na 1 noc',
+            '1-night stay confirmed'
+          ),
         };
       }
     }
@@ -804,7 +887,10 @@ function evaluateOneNightPolicy(
   ) {
     return {
       oneNightPolicy: 'excluded',
-      oneNightNote: 'V popisu uvedeno omezení na vícedenní / týdenní pobyt',
+      oneNightNote: pickLang(
+        'V popisu uvedeno omezení na vícedenní / týdenní pobyt',
+        'Description specifies a multi-day / weekly minimum stay'
+      ),
     };
   }
 
@@ -814,43 +900,69 @@ function evaluateOneNightPolicy(
     case 'alpine_hut':
       return {
         oneNightPolicy: 'ideal',
-        oneNightNote: 'Horská bouda / chata – pokoje i na 1 noc (termín ověřte na webu / tel.)',
+        oneNightNote: pickLang(
+          'Horská bouda / chata – pokoje i na 1 noc (termín ověřte na webu / tel.)',
+          'Mountain hut / lodge – 1-night rooms available (verify date via web/phone)'
+        ),
       };
     case 'hostel':
       return {
         oneNightPolicy: 'ideal',
-        oneNightNote: 'Turistická ubytovna / hostel – lůžka na 1 noc běžně',
+        oneNightNote: pickLang(
+          'Turistická ubytovna / hostel – lůžka na 1 noc běžně',
+          'Hiker hostel – 1-night beds typically available'
+        ),
       };
     case 'hotel':
       return {
         oneNightPolicy: 'ideal',
-        oneNightNote: 'Hotel / motel – jednotlivé pokoje na 1 noc běžně',
+        oneNightNote: pickLang(
+          'Hotel / motel – jednotlivé pokoje na 1 noc běžně',
+          'Hotel / motel – individual rooms for 1 night standard'
+        ),
       };
     case 'guest_house':
       return {
         oneNightPolicy: !isNaN(numericRooms) && numericRooms >= 4 ? 'ideal' : 'likely',
         oneNightNote:
           !isNaN(numericRooms) && numericRooms >= 4
-            ? `Penzion (${numericRooms} pokojů) – jednotlivé pokoje na 1 noc obvykle možné`
-            : 'Penzion – 1 noc většinou možná (o víkendech a v sezóně nutno ověřit)',
+            ? pickLang(
+                `Penzion (${numericRooms} pokojů) – jednotlivé pokoje na 1 noc obvykle možné`,
+                `Guesthouse (${numericRooms} rooms) – single-night stays usually available`
+              )
+            : pickLang(
+                'Penzion – 1 noc většinou možná (o víkendech a v sezóně nutno ověřit)',
+                'Guesthouse – 1 night usually possible (verify for weekends & peak season)'
+              ),
       };
     case 'camp_site':
       return {
         oneNightPolicy: 'likely',
         oneNightNote: hasExplicitCabinsTag(tags)
-          ? 'Kemp s chatkami (potvrzeno v OSM) – 1 noc dle sezónní dostupnosti'
-          : 'Kemp / autokemp – ověřte chatku na 1 noc (v létě bývají týdenní turnusy)',
+          ? pickLang(
+              'Kemp s chatkami (potvrzeno v OSM) – 1 noc dle sezónní dostupnosti',
+              'Campsite with cabins (confirmed in OSM) – 1 night subject to seasonal availability'
+            )
+          : pickLang(
+              'Kemp / autokemp – ověřte chatku na 1 noc (v létě bývají týdenní turnusy)',
+              'Campsite – verify 1-night cabin availability (summer may require weekly stays)'
+            ),
       };
     case 'apartment':
       return {
         oneNightPolicy: 'rental_unverified',
-        oneNightNote: 'Apartmán – často vyžaduje min. 2–7 nocí (ověřte termín na Booking / webu)',
+        oneNightNote: pickLang(
+          'Apartmán – často vyžaduje min. 2–7 nocí (ověřte termín na Booking / webu)',
+          'Apartment – often requires 2–7 night minimum (check on Booking / website)'
+        ),
       };
     case 'chalet':
       return {
         oneNightPolicy: 'rental_unverified',
-        oneNightNote:
+        oneNightNote: pickLang(
           'Rekreační chata / chalupa k pronájmu – často jen víkendy (PÁ–NE) či týdny, ne 1 noc',
+          'Vacation chalet / cottage rental – often weekends or full weeks only, not 1 night'
+        ),
       };
   }
 }
@@ -1014,11 +1126,12 @@ function prepareQueryGeometry(
 
   const useRouteCorridor = Boolean(referenceCoords && referenceCoords.length >= 2 && !preferBbox);
 
+  const langTag = getStoredLanguage();
   const cacheKey = useRouteCorridor
-    ? `${prefix}_route_${centerLat.toFixed(2)}_${centerLon.toFixed(2)}_${referenceCoords!.length}`
+    ? `${prefix}_${langTag}_route_${centerLat.toFixed(2)}_${centerLon.toFixed(2)}_${referenceCoords!.length}`
     : bbox
-      ? `${prefix}_bbox_${bbox.map((v) => v.toFixed(2)).join('_')}_${referenceCoords?.length || 0}`
-      : `${prefix}_pt_${centerLat.toFixed(2)}_${centerLon.toFixed(2)}_${Math.round(radiusKm)}`;
+      ? `${prefix}_${langTag}_bbox_${bbox.map((v) => v.toFixed(2)).join('_')}_${referenceCoords?.length || 0}`
+      : `${prefix}_${langTag}_pt_${centerLat.toFixed(2)}_${centerLon.toFixed(2)}_${Math.round(radiusKm)}`;
 
   let osmBoxes: [number, number, number, number][] = [];
   let unionBounds: [number, number, number, number] = [
@@ -1423,7 +1536,7 @@ async function fetchQleverSparql(
     const data = await res.json();
     const bindings: Record<string, SparqlBindingVal | undefined>[] = data?.results?.bindings;
     if (!Array.isArray(bindings)) {
-      throw new Error('Neplatná odpověď z OSM QLever API');
+      throw new Error(pickLang('Neplatná odpověď z OSM QLever API', 'Invalid response from OSM QLever API'));
     }
     return parseQleverBindings(bindings, allowUnnamed);
   } finally {
@@ -1457,7 +1570,7 @@ async function fetchOverpassGetSingle(
     }
     const data = await res.json();
     if (!data || !Array.isArray(data.elements)) {
-      throw new Error('Neplatná odpověď z Overpass API');
+      throw new Error(pickLang('Neplatná odpověď z Overpass API', 'Invalid response from Overpass API'));
     }
     return data.elements as RawOsmElement[];
   } finally {
@@ -1589,7 +1702,10 @@ export async function searchAccommodations(
 
   if (osmRes.failed) {
     throw new Error(
-      'Databáze OpenStreetMap je momentálně přetížená nebo nedostupná. Zkuste prosím menší výřez mapy nebo akci zopakujte.'
+      pickLang(
+        'Databáze OpenStreetMap je momentálně přetížená nebo nedostupná. Zkuste prosím menší výřez mapy nebo akci zopakujte.',
+        'The OpenStreetMap database is currently overloaded or unavailable. Please try a smaller map area or try again.'
+      )
     );
   }
 
@@ -1632,18 +1748,18 @@ export async function searchAccommodations(
 
     const capacity =
       tags.beds
-        ? `${tags.beds} lůžek`
+        ? pickLang(`${tags.beds} lůžek`, `${tags.beds} beds`)
         : tags.rooms
-          ? `${tags.rooms} pokojů`
+          ? pickLang(`${tags.rooms} pokojů`, `${tags.rooms} rooms`)
           : tags.capacity
-            ? `${tags.capacity} míst`
+            ? pickLang(`${tags.capacity} míst`, `${tags.capacity} places`)
             : undefined;
 
     places.push({
       id: `osm_${el.type || 'node'}_${el.id}`,
       name,
       category,
-      categoryLabel: categoryMeta.label,
+      categoryLabel: getCategoryLabel(categoryMeta),
       lat,
       lon,
       distanceKm,
@@ -1734,7 +1850,10 @@ export async function searchGastroPlaces(
 
   if (osmRes.failed) {
     throw new Error(
-      'Databáze OpenStreetMap je momentálně přetížená nebo nedostupná. Zkuste prosím menší výřez mapy nebo akci zopakujte.'
+      pickLang(
+        'Databáze OpenStreetMap je momentálně přetížená nebo nedostupná. Zkuste prosím menší výřez mapy nebo akci zopakujte.',
+        'The OpenStreetMap database is currently overloaded or unavailable. Please try a smaller map area or try again.'
+      )
     );
   }
 
@@ -1786,7 +1905,7 @@ export async function searchGastroPlaces(
       id: `osm_${el.type || 'node'}_${el.id}`,
       name,
       category,
-      categoryLabel: categoryMeta.label,
+      categoryLabel: getCategoryLabel(categoryMeta),
       lat,
       lon,
       distanceKm,
@@ -1797,7 +1916,7 @@ export async function searchGastroPlaces(
       website: normalizeWebsite(tags.website || tags['contact:website'] || tags.url),
       email: tags.email || tags['contact:email'],
       openingHours: tags.opening_hours,
-      cuisine: formatCuisineCz(tags.cuisine),
+      cuisine: formatCuisine(tags.cuisine),
       brewery: tags.brewery || tags['real_ale'] === 'yes' ? tags.brewery : undefined,
       outdoorSeating,
       takeaway,
@@ -1854,7 +1973,10 @@ export async function searchParkingPlaces(
 
   if (osmRes.failed) {
     throw new Error(
-      'Databáze OpenStreetMap je momentálně přetížená nebo nedostupná. Zkuste prosím menší výřez mapy nebo akci zopakujte.'
+      pickLang(
+        'Databáze OpenStreetMap je momentálně přetížená nebo nedostupná. Zkuste prosím menší výřez mapy nebo akci zopakujte.',
+        'The OpenStreetMap database is currently overloaded or unavailable. Please try a smaller map area or try again.'
+      )
     );
   }
 
@@ -1886,20 +2008,21 @@ export async function searchParkingPlaces(
     const { address, city } = buildAddress(tags);
     const street = tags['addr:street'] || tags['addr:place'] || '';
 
+    const shortLbl = getCategoryShortLabel(categoryMeta);
     const rawName = (tags['name:cs'] || tags.name || tags.official_name || '').trim();
     const isNamed = Boolean(rawName);
     let name = rawName;
     if (!name) {
       if (city && street) {
-        name = `${categoryMeta.shortLabel} – ${city} (${street})`;
+        name = `${shortLbl} – ${city} (${street})`;
       } else if (city) {
-        name = `${categoryMeta.shortLabel} (${city})`;
+        name = `${shortLbl} (${city})`;
       } else if (street) {
-        name = `${categoryMeta.shortLabel} (${street})`;
+        name = `${shortLbl} (${street})`;
       } else if (tags.operator) {
-        name = `${categoryMeta.shortLabel} – ${tags.operator}`;
+        name = `${shortLbl} – ${tags.operator}`;
       } else {
-        name = categoryMeta.shortLabel;
+        name = shortLbl;
       }
     }
 
@@ -1911,21 +2034,25 @@ export async function searchParkingPlaces(
       }
     }
 
+    const isEn = getStoredLanguage() === 'en';
     const rawCap = tags.capacity ? parseInt(tags.capacity, 10) : NaN;
     const capacity =
       !isNaN(rawCap) && rawCap > 0
-        ? `${rawCap} ${rawCap === 1 ? 'místo' : rawCap < 5 ? 'místa' : 'míst'}`
+        ? isEn
+          ? `${rawCap} ${rawCap === 1 ? 'space' : 'spaces'}`
+          : `${rawCap} ${rawCap === 1 ? 'místo' : rawCap < 5 ? 'místa' : 'míst'}`
         : undefined;
 
     const rawSurface = (tags.surface || '').toLowerCase().trim();
-    const surfaceLabel = rawSurface ? SURFACE_LABELS_CZ[rawSurface] || rawSurface : undefined;
+    const surfaceMap = isEn ? SURFACE_LABELS_EN : SURFACE_LABELS_CZ;
+    const surfaceLabel = rawSurface ? surfaceMap[rawSurface] || rawSurface : undefined;
 
     rawPlaces.push({
       id: `osm_${el.type || 'node'}_${el.id}`,
       name,
       isNamed,
       category,
-      categoryLabel: categoryMeta.label,
+      categoryLabel: getCategoryLabel(categoryMeta),
       lat,
       lon,
       distanceKm,
@@ -2002,6 +2129,7 @@ export function buildBookingOneNightDogUrl(opts: {
   adults: number;
   withDog?: boolean;
 }): string {
+  const isEn = getStoredLanguage() === 'en';
   const checkoutIso = getNextDayIso(opts.checkinIso);
   const query = [opts.placeName, opts.cityOrArea].filter(Boolean).join(' ').trim();
   const params = new URLSearchParams({
@@ -2011,7 +2139,7 @@ export function buildBookingOneNightDogUrl(opts: {
     group_adults: String(Math.max(1, opts.adults)),
     no_rooms: '1',
     group_children: '0',
-    lang: 'cs',
+    lang: isEn ? 'en-gb' : 'cs',
   });
   if (opts.withDog !== false) {
     params.set('nflt', 'pets=1');
@@ -2020,7 +2148,7 @@ export function buildBookingOneNightDogUrl(opts: {
     params.set('latitude', opts.lat.toFixed(5));
     params.set('longitude', opts.lon.toFixed(5));
   }
-  return `https://www.booking.com/searchresults.cs.html?${params.toString()}`;
+  return `https://www.booking.com/searchresults.${isEn ? 'en-gb' : 'cs'}.html?${params.toString()}`;
 }
 
 export function buildOsmPlaceUrl(place: {
@@ -2042,7 +2170,14 @@ export function buildGoogleOneNightDogQueryUrl(
   place: AccommodationPlace,
   withDog = true
 ): string {
-  const suffix = withDog ? 'ubytování se psem 1 noc kontakt' : 'ubytování 1 noc kontakt';
+  const isEn = getStoredLanguage() === 'en';
+  const suffix = withDog
+    ? isEn
+      ? 'accommodation dog friendly 1 night contact'
+      : 'ubytování se psem 1 noc kontakt'
+    : isEn
+      ? 'accommodation 1 night contact'
+      : 'ubytování 1 noc kontakt';
   const q = `${place.name} ${place.city || ''} ${suffix}`.trim();
   return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
 }

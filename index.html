@@ -74,6 +74,7 @@
         <div class="initial-splash-frame">
           <div class="initial-splash-logo">
             <img
+              id="initial-splash-img"
               src="./assets/aistudio/Gemini_Generated_Image_sdhf1zsdhf1zsdhf_fd6937b9.jpg"
               alt="Horský zápisník"
               style="width:100%;height:100%;object-fit:cover;transform:scale(1.06);"
@@ -82,6 +83,21 @@
         </div>
       </div>
     </div>
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('horsky-zapisnik-lang') === 'en') {
+            document.documentElement.lang = 'en';
+            document.title = 'Mountain Journal & Trail Archive';
+            var img = document.getElementById('initial-splash-img');
+            if (img) {
+              img.src = './assets/aistudio/mountain_journal_logo_en.jpg';
+              img.alt = 'Mountain Journal';
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
     <script
       data-goatcounter="https://horzap.goatcounter.com/count"

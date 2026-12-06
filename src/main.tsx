@@ -3,7 +3,11 @@ import 'leaflet/dist/leaflet.css';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
-import { LOGO_DATA_URL } from './assets/logoDataUrl';
+import {
+  LanguageProvider,
+  applyDocumentLanguageMeta,
+  getStoredLanguage,
+} from './i18n/LanguageContext';
 
 // Register PWA Service Worker for full offline shell & map tile caching
 registerSW({
@@ -13,16 +17,11 @@ registerSW({
   },
 });
 
-// Ensure browser tab favicon always resolves reliably while preserving static apple-touch-icon PNG
-if (typeof document !== 'undefined') {
-  const iconLinks = document.querySelectorAll<HTMLLinkElement>(
-    'link[rel="icon"], link[rel="shortcut icon"]'
-  );
-  iconLinks.forEach((link) => {
-    if (link.type !== 'image/svg+xml') {
-      link.href = LOGO_DATA_URL;
-    }
-  });
-}
+// Ensure browser tab title and favicon immediately match user's saved language
+applyDocumentLanguageMeta(getStoredLanguage());
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(
+  <LanguageProvider>
+    <App />
+  </LanguageProvider>
+);

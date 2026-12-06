@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Hike, HikeActivity, PlannedRoute, RoutePart } from '../types';
+import { pickLang } from '../i18n/LanguageContext';
 
 export const OFFLINE_TILE_CACHE_NAME = 'horsky-offline-tiles-v1';
 const MANUAL_OFFLINE_STORAGE_KEY = 'horsky_manual_offline_mode_v1';
@@ -689,7 +690,12 @@ export async function downloadOfflineMapArea(
   }
 ): Promise<OfflineDownloadProgress> {
   if (typeof caches === 'undefined') {
-    throw new Error('Prohlížeč nepodporuje offline mezipaměť (Cache API).');
+    throw new Error(
+      pickLang(
+        'Prohlížeč nepodporuje offline mezipaměť (Cache API).',
+        'Your browser does not support offline caching (Cache API).'
+      )
+    );
   }
   if (!coords.length) {
     return { done: 0, total: 0, downloaded: 0, skipped: 0, failed: 0 };

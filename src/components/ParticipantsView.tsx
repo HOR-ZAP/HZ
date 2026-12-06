@@ -12,7 +12,6 @@ import {
   Sparkles,
   ChevronDown,
   ChevronUp,
-  ExternalLink,
 } from 'lucide-react';
 import { Hike, ParticipantProfile } from '../types';
 import { getEffectiveHikeDistanceKm } from '../utils/gpxParser';
@@ -27,9 +26,10 @@ import {
 } from '../utils/milestoneCardGenerator';
 import { parseSafeDate } from '../utils/dateUtils';
 import { ToastType } from './Toast';
+import { useLanguage } from '../i18n/LanguageContext';
 
 /**
- * Custom Hiker Icon (Ikonka turisty s batohem a holí)
+ * Custom Hiker Icon
  */
 export const HikerIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
   <svg
@@ -41,17 +41,12 @@ export const HikerIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h
     strokeLinejoin="round"
     className={className}
   >
-    {/* Head */}
     <circle cx="13" cy="4" r="2" />
-    {/* Backpack */}
     <path d="M7 9.5a2 2 0 0 1 2-2h1v6H8a1 1 0 0 1-1-1v-3Z" />
-    {/* Body & Stride */}
     <path d="M10 13.5 8.5 21" />
     <path d="m12.5 13.5 3 4v3.5" />
     <path d="M11.5 7.5 10 13.5h2.5" />
-    {/* Arm holding trekking pole */}
     <path d="m11.5 8.5 3.5 2.5 2.5-1" />
-    {/* Trekking pole */}
     <path d="M18 7v14" />
   </svg>
 );
@@ -69,6 +64,7 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
   onSaveProfile,
   onNotify,
 }) => {
+  const { t, lang } = useLanguage();
   const currentYear = new Date().getFullYear().toString();
   const [selectedYear, setSelectedYear] = useState<string>(currentYear);
   const [emailInputs, setEmailInputs] = useState<Record<string, string>>({});
@@ -76,11 +72,9 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
   const [sendingKey, setSendingKey] = useState<string | null>(null);
   const [expandedParticipant, setExpandedParticipant] = useState<string | null>(null);
 
-  // New participant manual addition
   const [newParticipantName, setNewParticipantName] = useState('');
   const [newParticipantEmail, setNewParticipantEmail] = useState('');
 
-  // Standalone Milestone Card Preview Modal
   const [previewModal, setPreviewModal] = useState<{
     participantName: string;
     email: string;
@@ -88,7 +82,6 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
     cardDataUrl: string;
   } | null>(null);
 
-  // Sync local email inputs with stored profiles
   useEffect(() => {
     const next: Record<string, string> = {};
     Object.values(participantProfiles).forEach((p) => {
@@ -97,7 +90,6 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
     setEmailInputs((prev) => ({ ...prev, ...next }));
   }, [participantProfiles]);
 
-  // Discover all unique participants from hikes + stored profiles
   const { allParticipants, availableYears } = useMemo(() => {
     const namesSet = new Set<string>();
     const yearsSet = new Set<number>([new Date().getFullYear()]);
@@ -123,12 +115,11 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
     });
 
     return {
-      allParticipants: Array.from(namesSet).sort((a, b) => a.localeCompare(b, 'cs')),
+      allParticipants: Array.from(namesSet).sort((a, b) => a.localeCompare(b, lang)),
       availableYears: Array.from(yearsSet).sort((a, b) => b - a),
     };
-  }, [hikes, participantProfiles]);
+  }, [hikes, participantProfiles, lang]);
 
-  // Compute stats & milestones per participant for the selected year
   const participantRows = useMemo(() => {
     return allParticipants.map((name) => {
       const matchingHikes = hikes.filter((h) => {
@@ -152,7 +143,7 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
         return sum + (isNaN(dist) ? 0 : dist);
       }, 0);
 
-      const milestones = evaluateMilestonesForParticipant(hikes, name, selectedYear);
+      const milestones = evaluateMilestonesForParticipant(hikes, name, selectedYear, lang);
       const completedMilestones = milestones.filter((m) => m.isCompleted);
 
       return {
@@ -164,7 +155,7 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
         savedEmail: participantProfiles[name]?.email || '',
       };
     });
-  }, [allParticipants, hikes, selectedYear, participantProfiles]);
+  }, [allParticipants, hikes, selectedYear, participantProfiles, lang]);
 
   const handleSaveEmail = async (name: string) => {
     const emailVal = (emailInputs[name] ?? participantProfiles[name]?.email ?? '').trim();
@@ -177,8 +168,11 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
       });
       onNotify(
         emailVal
-          ? `E-mail pro účastníka ${name} byl uložen (${emailVal})`
-          : `E-mail u účastníka ${name} byl vymazán`,
+          ? t(
+              `E-mail pro účastníka ${name} byl uložen (${emailVal})`,
+              `Email for ${name} saved (${emailVal})`
+            )
+          : t(`E-mail u účastníka ${name} byl vymazán`, `Email for ${name} cleared`),
         'success'
       );
     } finally {
@@ -200,7 +194,10 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
     setEmailInputs((prev) => ({ ...prev, [cleanName]: cleanEmail }));
     setNewParticipantName('');
     setNewParticipantEmail('');
-    onNotify(`Účastník ${cleanName} byl přidán do seznamu`, 'success');
+    onNotify(
+      t(`Účastník ${cleanName} byl přidán do seznamu`, `Participant ${cleanName} added to the list`),
+      'success'
+    );
   };
 
   const handlePreviewMilestone = (
@@ -229,13 +226,15 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
 
     if (!email || !email.includes('@')) {
       onNotify(
-        `Nejprve vyplňte platnou e-mailovou adresu u účastníka ${participantName}.`,
+        t(
+          `Nejprve vyplňte platnou e-mailovou adresu u účastníka ${participantName}.`,
+          `Please enter a valid email address for ${participantName} first.`
+        ),
         'warning'
       );
       return;
     }
 
-    // Save email if not saved yet
     if (email !== participantProfiles[participantName]?.email) {
       await onSaveProfile({
         name: participantName,
@@ -253,19 +252,23 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
         milestone,
       });
 
-      // Also download the standalone PNG milestone card so the user has the attachment ready
       downloadMilestoneCardPng(milestone, participantName);
 
       if (res.sentViaApi) {
         onNotify(
-          `E-mail s milníkem „${milestone.title}“ byl odeslán na ${email} (přiložený milník byl také stažen).`,
+          t(
+            `E-mail s milníkem „${milestone.title}“ byl odeslán na ${email} (přiložený milník byl také stažen).`,
+            `Email with milestone "${milestone.title}" sent to ${email} (the certificate PNG was also downloaded).`
+          ),
           'success'
         );
       } else {
-        // Open default mail client with pre-filled body and downloaded standalone milestone card
         window.location.href = res.mailtoUrl;
         onNotify(
-          `Otevírám e-mailového klienta pro ${email} – samostatný milník „${milestone.title}“ byl stažen pro přiložení.`,
+          t(
+            `Otevírám e-mailového klienta pro ${email} – samostatný milník „${milestone.title}“ byl stažen pro přiložení.`,
+            `Opening your email client for ${email} — milestone card "${milestone.title}" was downloaded to attach.`
+          ),
           'success'
         );
       }
@@ -285,25 +288,30 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">
-                Účastníci a e-mailové notifikace milníků
+                {t(
+                  'Účastníci a e-mailové notifikace milníků',
+                  'Participants & Milestone Email Notifications'
+                )}
               </h1>
               <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
-                Přiřaďte účastníkům e-mailovou adresu – po splnění milníku se automaticky odešle oznámení se samostatnou kartou milníku
+                {t(
+                  'Přiřaďte účastníkům e-mailovou adresu – po splnění milníku se automaticky odešle oznámení se samostatnou kartou milníku',
+                  'Assign an email address to participants — upon unlocking a milestone, a notification with a standalone certificate card is sent automatically'
+                )}
               </p>
             </div>
           </div>
 
-          {/* Year selector for viewing completed milestones */}
           <div className="flex items-center gap-2 self-start sm:self-center bg-stone-50 border border-stone-200/80 rounded-2xl px-3.5 py-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
-              Hodnocený rok:
+              {t('Hodnocený rok:', 'Year:')}
             </span>
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
               className="bg-white border border-stone-200 rounded-xl px-2.5 py-1 text-xs font-bold text-stone-800 outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
             >
-              <option value="all">Všechny roky</option>
+              <option value="all">{t('Všechny roky', 'All years')}</option>
               {availableYears.map((y) => (
                 <option key={y} value={y.toString()}>
                   {y}
@@ -320,25 +328,25 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
         >
           <div className="flex-1">
             <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">
-              Přidat dalšího účastníka
+              {t('Přidat dalšího účastníka', 'Add another participant')}
             </label>
             <input
               type="text"
               value={newParticipantName}
               onChange={(e) => setNewParticipantName(e.target.value)}
-              placeholder="Jméno účastníka..."
+              placeholder={t('Jméno účastníka...', 'Participant name...')}
               className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-medium text-stone-800 outline-none focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
             />
           </div>
           <div className="flex-1">
             <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">
-              E-mailová adresa
+              {t('E-mailová adresa', 'Email address')}
             </label>
             <input
               type="email"
               value={newParticipantEmail}
               onChange={(e) => setNewParticipantEmail(e.target.value)}
-              placeholder="turista@email.cz"
+              placeholder={t('turista@email.cz', 'hiker@example.com')}
               className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-medium text-stone-800 outline-none focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
             />
           </div>
@@ -347,7 +355,7 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
             className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer shrink-0 h-[34px]"
           >
             <Plus className="w-4 h-4" />
-            <span>Přidat účastníka</span>
+            <span>{t('Přidat účastníka', 'Add participant')}</span>
           </button>
         </form>
       </div>
@@ -356,7 +364,10 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
       <div className="space-y-3.5">
         {participantRows.length === 0 ? (
           <div className="bg-white rounded-2xl border border-stone-200 p-8 text-center text-stone-400 text-sm">
-            Zatím nebyli nalezeni žádní účastníci. Přidejte účastníka výše nebo u záznamu v Zápisníku.
+            {t(
+              'Zatím nebyli nalezeni žádní účastníci. Přidejte účastníka výše nebo u záznamu v Zápisníku.',
+              'No participants found yet. Add a participant above or include names in a Journal entry.'
+            )}
           </div>
         ) : (
           participantRows.map((row) => {
@@ -381,7 +392,7 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
                         {row.savedEmail && (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
                             <Check className="w-3 h-3" />
-                            <span>Aktivní notifikace</span>
+                            <span>{t('Aktivní notifikace', 'Notifications active')}</span>
                           </span>
                         )}
                       </div>
@@ -389,14 +400,16 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
                         <span className="inline-flex items-center gap-1">
                           <Footprints className="w-3.5 h-3.5 text-stone-400" />
                           <span>
-                            <strong className="text-stone-700">{row.hikesCount}</strong> výšlapů (
+                            <strong className="text-stone-700">{row.hikesCount}</strong>{' '}
+                            {t('výšlapů', 'hikes')} (
                             <strong className="text-emerald-700">{row.totalKm.toFixed(1)} km</strong>)
                           </span>
                         </span>
                         <span className="inline-flex items-center gap-1 text-amber-700 font-semibold">
                           <Trophy className="w-3.5 h-3.5 text-amber-500" />
                           <span>
-                            {row.completedMilestones.length} / {row.milestones.length} milníků
+                            {row.completedMilestones.length} / {row.milestones.length}{' '}
+                            {t('milníků', 'milestones')}
                           </span>
                         </span>
                       </div>
@@ -413,7 +426,10 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
                         onChange={(e) =>
                           setEmailInputs((prev) => ({ ...prev, [row.name]: e.target.value }))
                         }
-                        placeholder="Zadejte e-mail pro zasílání milníků..."
+                        placeholder={t(
+                          'Zadejte e-mail pro zasílání milníků...',
+                          'Enter email for milestone alerts...'
+                        )}
                         className="w-full bg-stone-50 focus:bg-white border border-stone-200 rounded-xl pl-9 pr-3 py-2 text-xs font-medium text-stone-800 outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                       />
                     </div>
@@ -428,7 +444,11 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
                       }`}
                     >
                       <Check className="w-3.5 h-3.5" />
-                      <span>{savingName === row.name ? 'Ukládám...' : 'Uložit'}</span>
+                      <span>
+                        {savingName === row.name
+                          ? t('Ukládám...', 'Saving...')
+                          : t('Uložit', 'Save')}
+                      </span>
                     </button>
                   </div>
 
@@ -436,13 +456,13 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
                   <div className="flex items-center gap-2 self-end lg:self-center">
                     <button
                       type="button"
-                      onClick={() =>
-                        setExpandedParticipant(isExpanded ? null : row.name)
-                      }
+                      onClick={() => setExpandedParticipant(isExpanded ? null : row.name)}
                       className="bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-700 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Trophy className="w-3.5 h-3.5 text-amber-500" />
-                      <span>Milníky ({row.completedMilestones.length})</span>
+                      <span>
+                        {t('Milníky', 'Milestones')} ({row.completedMilestones.length})
+                      </span>
                       {isExpanded ? (
                         <ChevronUp className="w-3.5 h-3.5 text-stone-400" />
                       ) : (
@@ -459,18 +479,31 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
                       <h3 className="text-xs font-extrabold uppercase tracking-wider text-stone-600 flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                         <span>
-                          Splněné milníky účastníka {row.name} (
-                          {selectedYear === 'all' ? 'Všechny roky' : `Rok ${selectedYear}`})
+                          {t(
+                            `Splněné milníky účastníka ${row.name}`,
+                            `Completed milestones for ${row.name}`
+                          )}{' '}
+                          (
+                          {selectedYear === 'all'
+                            ? t('Všechny roky', 'All years')
+                            : `${t('Rok', 'Year')} ${selectedYear}`}
+                          )
                         </span>
                       </h3>
                       <span className="text-[11px] text-stone-500">
-                        Kliknutím zobrazíte samostatnou kartu milníku nebo ji odešlete na e-mail
+                        {t(
+                          'Kliknutím zobrazíte samostatnou kartu milníku nebo ji odešlete na e-mail',
+                          'Click to preview a standalone milestone card or send it by email'
+                        )}
                       </span>
                     </div>
 
                     {row.completedMilestones.length === 0 ? (
                       <div className="text-xs text-stone-400 italic py-4 text-center bg-white rounded-xl border border-dashed border-stone-200">
-                        V tomto období zatím účastník {row.name} nesplnil žádný milník.
+                        {t(
+                          `V tomto období zatím účastník ${row.name} nesplnil žádný milník.`,
+                          `${row.name} has not completed any milestones in this period yet.`
+                        )}
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -490,7 +523,7 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
                                   </div>
                                   <div className="text-[11px] text-stone-500 truncate">
                                     {m.completedDate
-                                      ? `Splněno: ${m.completedDate}`
+                                      ? `${t('Splněno:', 'Completed:')} ${m.completedDate}`
                                       : m.explanation}
                                   </div>
                                 </div>
@@ -499,11 +532,9 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
                               <div className="flex items-center gap-1.5 shrink-0">
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    handlePreviewMilestone(row.name, currentInput, m)
-                                  }
+                                  onClick={() => handlePreviewMilestone(row.name, currentInput, m)}
                                   className="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors cursor-pointer"
-                                  title="Zobrazit samostatný milník"
+                                  title={t('Zobrazit samostatný milník', 'Preview milestone card')}
                                 >
                                   <Eye className="w-3.5 h-3.5" />
                                 </button>
@@ -511,7 +542,10 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
                                   type="button"
                                   onClick={() => downloadMilestoneCardPng(m, row.name)}
                                   className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 transition-colors cursor-pointer"
-                                  title="Stáhnout samostatný milník (PNG)"
+                                  title={t(
+                                    'Stáhnout samostatný milník (PNG)',
+                                    'Download milestone card (PNG)'
+                                  )}
                                 >
                                   <Download className="w-3.5 h-3.5" />
                                 </button>
@@ -520,10 +554,17 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
                                   disabled={isSending}
                                   onClick={() => handleSendMilestoneEmail(row.name, m)}
                                   className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
-                                  title="Odeslat oznámení o splnění milníku na e-mail"
+                                  title={t(
+                                    'Odeslat oznámení o splnění milníku na e-mail',
+                                    'Send milestone notification by email'
+                                  )}
                                 >
                                   <Send className="w-3 h-3" />
-                                  <span>{isSending ? 'Odesílám...' : 'Odeslat'}</span>
+                                  <span>
+                                    {isSending
+                                      ? t('Odesílám...', 'Sending...')
+                                      : t('Odeslat', 'Send')}
+                                  </span>
                                 </button>
                               </div>
                             </div>
@@ -546,10 +587,12 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base sm:text-lg font-extrabold text-stone-900">
-                  Samostatná karta milníku – {previewModal.milestone.title}
+                  {t('Samostatná karta milníku –', 'Milestone Certificate –')}{' '}
+                  {previewModal.milestone.title}
                 </h3>
                 <p className="text-xs text-stone-500">
-                  Účastník: <strong>{previewModal.participantName}</strong>
+                  {t('Účastník:', 'Participant:')}{' '}
+                  <strong>{previewModal.participantName}</strong>
                   {previewModal.email ? ` (${previewModal.email})` : ''}
                 </p>
               </div>
@@ -562,7 +605,6 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
               </button>
             </div>
 
-            {/* Rendered Standalone Milestone PNG Image */}
             <div className="rounded-2xl overflow-hidden border border-stone-200 bg-stone-100 shadow-inner">
               <img
                 src={previewModal.cardDataUrl}
@@ -583,7 +625,9 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
                 className="bg-stone-100 hover:bg-stone-200 text-stone-800 px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4 text-emerald-600" />
-                <span>Stáhnout samostatný milník (PNG)</span>
+                <span>
+                  {t('Stáhnout samostatný milník (PNG)', 'Download milestone card (PNG)')}
+                </span>
               </button>
 
               <button
@@ -597,7 +641,12 @@ export const ParticipantsView: React.FC<ParticipantsViewProps> = ({
                 className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer"
               >
                 <Send className="w-4 h-4" />
-                <span>Odeslat oznámení s milníkem na e-mail</span>
+                <span>
+                  {t(
+                    'Odeslat oznámení s milníkem na e-mail',
+                    'Send milestone notification by email'
+                  )}
+                </span>
               </button>
             </div>
           </div>

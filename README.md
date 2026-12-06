@@ -1,6 +1,11 @@
-# Horský zápisník a Archív tras (v4.2 PRO)
+# Horský zápisník a Archív tras / Mountain Journal (v4.3 PRO)
 
 Webová a PWA aplikace pro evidenci horských výšlapů, plánování tras, 2D/3D zobrazení terénu, výškové profily, analytiku, milníky, interaktivní uživatelský manuál a tiskové/Excel sestavy.
+
+## Novinky ve verzi 4.3
+- **Kompletní anglická verze (Mountain Journal):** Plně dvojjazyčné rozhraní (čeština jako výchozí + angličtina) včetně všech map, analytiky, milníků, formulářů, exportů PDF/XLSX i 8kapitolového uživatelského manuálu.
+- **Anglické logo Mountain Journal ve všech zobrazeních:** Při přepnutí do angličtiny se automaticky mění logo na úvodní obrazovce, v horní liště, postranních panelech mapy a plánovaných tras, tiskové sestavě i v ikoně prohlížeče.
+- **Rozbalovací přepínač jazyka s uloženou volbou:** Výběr jazyka (**CZ / Čeština**, **EN / English**) v horní liště mezi manuálem a verzí; aplikace si zvolený jazyk automaticky pamatuje při dalším spuštění.
 
 ## Novinky ve verzi 4.2
 - **Přehledný uživatelský manuál (8 kapitol):** Interaktivní průvodce funkcemi a ovládáním s vyhledáváním a možností stažení pro offline čtení / tisk do PDF.

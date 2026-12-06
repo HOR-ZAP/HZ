@@ -37,6 +37,7 @@ import {
 import { parseSafeDate, getDisplayDateRange } from '../utils/dateUtils';
 import { createCustomMapaTileLayer } from '../utils/customMapLayer';
 import { MapSettingsControl } from './MapSettingsControl';
+import { useLanguage } from '../i18n/LanguageContext';
 interface MapViewProps {
   hikes: Hike[];
   filterState: FilterState;
@@ -76,6 +77,7 @@ export const MapView: React.FC<MapViewProps> = ({
   onRefreshCloud,
   onMapReady,
 }) => {
+  const { t, isEn, lang, locale, brandName, logoDataUrl, logoBannerUrl } = useLanguage();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const polylinesLayerRef = useRef<L.LayerGroup>(L.layerGroup());
@@ -307,11 +309,11 @@ export const MapView: React.FC<MapViewProps> = ({
     }
 
     const title = `${selectedTrip.name}${
-      selectedMapIndex !== null ? ` (Část ${selectedMapIndex + 1})` : ''
+      selectedMapIndex !== null ? ` (${t('Část', 'Leg')} ${selectedMapIndex + 1})` : ''
     }`;
     const profile = computeElevationProfileData(coordGroups, title);
     setElevationData(profile);
-  }, [selectedTrip, selectedMapIndex, hiddenSegments]);
+  }, [selectedTrip, selectedMapIndex, hiddenSegments, t]);
 
   // Render Polylines to Leaflet Map
   useEffect(() => {
@@ -369,11 +371,11 @@ export const MapView: React.FC<MapViewProps> = ({
           const totalEffectiveKm = getEffectiveHikeDistanceKm(trip);
           const distPopupText =
             routes.length > 1 && segDist !== null
-              ? `Délka úseku: ${segDist.toFixed(1)} km (Celkem: ${totalEffectiveKm.toFixed(1)} km)`
-              : `Délka: ${segDist !== null ? segDist.toFixed(1) : totalEffectiveKm.toFixed(1)} km`;
+              ? `${t('Délka úseku:', 'Leg distance:')} ${segDist.toFixed(1)} km (${t('Celkem:', 'Total:')} ${totalEffectiveKm.toFixed(1)} km)`
+              : `${t('Délka:', 'Distance:')} ${segDist !== null ? segDist.toFixed(1) : totalEffectiveKm.toFixed(1)} km`;
 
           mainLine.bindPopup(
-            `<b>${trip.name}${routes.length > 1 ? ` (Úsek ${mIdx + 1})` : ''}</b><br>Datum: ${trip.date || '-'}<br>${distPopupText}`
+            `<b>${trip.name}${routes.length > 1 ? ` (${t('Úsek', 'Leg')} ${mIdx + 1})` : ''}</b><br>${t('Datum:', 'Date:')} ${getDisplayDateRange(trip) || '-'}<br>${distPopupText}`
           );
 
           mainLine.on('click', () => {
@@ -429,7 +431,7 @@ export const MapView: React.FC<MapViewProps> = ({
         });
       }
     }
-  }, [filteredTrips, selectedTripId, selectedMapIndex, yearColorMap, selectedTrip, elevationData, onSelectTrip, hiddenSegments]);
+  }, [filteredTrips, selectedTripId, selectedMapIndex, yearColorMap, selectedTrip, elevationData, onSelectTrip, hiddenSegments, lang, t]);
 
   // Hovered point on elevation chart
   const [hoveredPoint, setHoveredPoint] = useState<{
@@ -554,8 +556,8 @@ export const MapView: React.FC<MapViewProps> = ({
                 <Navigation className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="font-bold text-sm tracking-tight">Archív Tras</h2>
-                <p className="text-[10px] text-emerald-100">Mapový přehled výšlapů</p>
+                <h2 className="font-bold text-sm tracking-tight">{t('Archív Tras', 'Trail Archive')}</h2>
+                <p className="text-[10px] text-emerald-100">{t('Mapový přehled výšlapů', 'Interactive hike map')}</p>
               </div>
             </div>
             <button
@@ -569,12 +571,12 @@ export const MapView: React.FC<MapViewProps> = ({
 
         {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5">
-          {/* Horský zápisník Logo right below the header row */}
+          {/* Brand Logo right below the header row */}
           <div className="pt-1 pb-1 flex items-center justify-center">
             <div className="w-44 h-44 rounded-full overflow-hidden flex items-center justify-center">
               <img
-                src={`${import.meta.env.BASE_URL}assets/aistudio/Gemini_Generated_Image_sdhf1zsdhf1zsdhf_fd6937b9.jpg`}
-                alt="Horský zápisník logo"
+                src={logoBannerUrl}
+                alt={`${brandName} logo`}
                 className="w-full h-full object-cover scale-[1.08] mix-blend-multiply select-none"
               />
             </div>
@@ -587,49 +589,49 @@ export const MapView: React.FC<MapViewProps> = ({
             className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white py-2 px-3 rounded-xl text-xs font-bold transition-all shadow-2xs flex items-center justify-center gap-2 cursor-pointer"
           >
             <CloudDownload className={`w-4 h-4 ${isRefreshing ? 'animate-bounce' : ''}`} />
-            <span>{isRefreshing ? 'Otevírám...' : 'Záloha na Google Disk'}</span>
+            <span>{isRefreshing ? t('Otevírám...', 'Opening...') : t('Záloha na Google Disk', 'Google Drive Backup')}</span>
           </button>
 
           {/* Statistics Box */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
-              <span>Statistiky archívu</span>
+              <span>{t('Statistiky archívu', 'Archive Statistics')}</span>
               <Mountain className="w-3.5 h-3.5 text-emerald-600" />
             </div>
 
             <div className="grid grid-cols-1 gap-2">
               <div className="bg-white p-2.5 rounded-xl border border-slate-200/60 shadow-2xs">
-                <span className="text-[10px] text-slate-500 block font-medium">Zobrazené výšlapy</span>
+                <span className="text-[10px] text-slate-500 block font-medium">{t('Zobrazené výšlapy', 'Shown Hikes')}</span>
                 <div className="text-base font-bold text-slate-900 mt-0.5">{stats.tripsCount}</div>
               </div>
 
               <div className="bg-white p-2.5 rounded-xl border border-slate-200/60 shadow-2xs">
-                <span className="text-[10px] text-slate-500 block font-medium">Celková vzdálenost</span>
+                <span className="text-[10px] text-slate-500 block font-medium">{t('Celková vzdálenost', 'Total Distance')}</span>
                 <div className="text-base font-bold text-emerald-600 mt-0.5">
                   {stats.totalDistance.toFixed(1)} km
                 </div>
               </div>
 
               <div className="bg-white p-2.5 rounded-xl border border-slate-200/60 shadow-2xs">
-                <span className="text-[10px] text-slate-500 block font-medium">Nastoupáno</span>
+                <span className="text-[10px] text-slate-500 block font-medium">{t('Nastoupáno', 'Elevation Gain')}</span>
                 <div className="text-base font-bold text-rose-600 mt-0.5 flex items-center gap-1">
                   <TrendingUp className="w-3.5 h-3.5" />
-                  <span>{stats.totalAscent.toLocaleString('cs-CZ')} m</span>
+                  <span>{stats.totalAscent.toLocaleString(locale)} m</span>
                 </div>
               </div>
 
               <div className="bg-white p-2.5 rounded-xl border border-slate-200/60 shadow-2xs">
-                <span className="text-[10px] text-slate-500 block font-medium">Sestoupáno</span>
+                <span className="text-[10px] text-slate-500 block font-medium">{t('Sestoupáno', 'Elevation Loss')}</span>
                 <div className="text-base font-bold text-sky-600 mt-0.5 flex items-center gap-1">
                   <TrendingDown className="w-3.5 h-3.5" />
-                  <span>{stats.totalDescent.toLocaleString('cs-CZ')} m</span>
+                  <span>{stats.totalDescent.toLocaleString(locale)} m</span>
                 </div>
               </div>
 
               <div className="bg-white p-2.5 rounded-xl border border-slate-200/60 shadow-2xs">
-                <span className="text-[10px] text-slate-500 block font-medium">Nejvyšší bod</span>
+                <span className="text-[10px] text-slate-500 block font-medium">{t('Nejvyšší bod', 'Highest Point')}</span>
                 <div className="text-xs font-bold text-indigo-700 mt-0.5">
-                  {stats.maxElevation ? `${stats.maxElevation.toLocaleString('cs-CZ')} m n.m.` : '-'}
+                  {stats.maxElevation ? `${stats.maxElevation.toLocaleString(locale)} ${t('m n.m.', 'm a.s.l.')}` : '-'}
                 </div>
                 {stats.maxElevationTripName && (
                   <div className="text-[10px] text-slate-500 truncate" title={stats.maxElevationTripName}>
@@ -643,12 +645,12 @@ export const MapView: React.FC<MapViewProps> = ({
           {/* Small Logo & Motto below Statistiky archívu */}
           <div className="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3 flex items-center gap-3 shadow-2xs">
             <img
-              src={`${import.meta.env.BASE_URL}assets/aistudio/logo_55070224.png`}
-              alt="Horské logo"
-              className="w-12 h-12 object-contain shrink-0 select-none mix-blend-multiply"
+              src={isEn ? logoDataUrl : `${import.meta.env.BASE_URL}assets/aistudio/logo_55070224.png`}
+              alt={`${brandName} logo`}
+              className={`w-12 h-12 object-contain shrink-0 select-none ${isEn ? 'rounded-full' : 'mix-blend-multiply'}`}
             />
             <p className="text-[11px] font-extrabold uppercase tracking-wide text-slate-700 leading-snug">
-              KDYŽ NEMÁŠ CESTU, NEMŮŽEŠ ZTRATIT CÍL
+              {t('KDYŽ NEMÁŠ CESTU, NEMŮŽEŠ ZTRATIT CÍL', 'WITHOUT A SET PATH, YOU CAN NEVER LOSE YOUR GOAL')}
             </p>
           </div>
         </div>
@@ -662,10 +664,10 @@ export const MapView: React.FC<MapViewProps> = ({
             type="button"
             onClick={() => setRightSidebarOpen(true)}
             className="bg-emerald-600 hover:bg-emerald-700 text-white h-10 px-3.5 rounded-xl shadow-lg font-bold text-xs flex items-center gap-1.5 border border-emerald-500 active:scale-95 transition-all"
-            title="Otevřít seznam tras a filtry"
+            title={t('Otevřít seznam tras a filtry', 'Open route list & filters')}
           >
             <Layers className="w-4 h-4 shrink-0" />
-            <span>Trasy ({filteredTrips.length})</span>
+            <span>{t('Trasy', 'Routes')} ({filteredTrips.length})</span>
           </button>
         </div>
 
@@ -703,8 +705,8 @@ export const MapView: React.FC<MapViewProps> = ({
               type="button"
               onClick={() => setLeftSidebarOpen(true)}
               className="md:hidden w-10 h-10 flex items-center justify-center rounded-xl shadow-lg border transition-all backdrop-blur-md cursor-pointer bg-white/95 hover:bg-white text-slate-800 hover:text-emerald-700 border-slate-200/90 hover:border-slate-300 active:scale-95"
-              title="Statistiky archívu a synchronizace"
-              aria-label="Přehled a statistiky archívu"
+              title={t('Statistiky archívu a synchronizace', 'Archive statistics & sync')}
+              aria-label={t('Přehled a statistiky archívu', 'Archive overview & stats')}
             >
               <BarChart2 className="w-4 h-4 text-emerald-600 shrink-0" />
             </button>
@@ -726,7 +728,7 @@ export const MapView: React.FC<MapViewProps> = ({
                 type="button"
                 onClick={() => onOpen3D?.()}
                 className="bg-slate-900 hover:bg-emerald-700 text-white border border-slate-700 px-2 py-1 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-extrabold flex items-center gap-1 shadow-2xs cursor-pointer transition-all shrink-0"
-                title="Zobrazit vybranou trasu ve 3D"
+                title={t('Zobrazit vybranou trasu ve 3D', 'View selected route in 3D')}
               >
                 <Mountain className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span>3D</span>
@@ -737,7 +739,7 @@ export const MapView: React.FC<MapViewProps> = ({
                 className="bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-1 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 shadow-2xs shrink-0"
               >
                 <BarChart2 className="w-3.5 h-3.5 shrink-0" />
-                <span>Statistiky</span>
+                <span>{t('Statistiky', 'Stats')}</span>
               </button>
 
               {(() => {
@@ -760,7 +762,7 @@ export const MapView: React.FC<MapViewProps> = ({
                         className="bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 shadow-2xs shrink-0"
                       >
                         <ExternalLink className="w-3 h-3 shrink-0" />
-                        <span>Mapa</span>
+                        <span>{t('Mapa', 'Map')}</span>
                       </a>
                     )}
                     {firstPhotos && (
@@ -775,7 +777,7 @@ export const MapView: React.FC<MapViewProps> = ({
                         className="bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 shadow-2xs shrink-0"
                       >
                         <Camera className="w-3 h-3 shrink-0" />
-                        <span>Fotky</span>
+                        <span>{t('Fotky', 'Photos')}</span>
                       </a>
                     )}
                     {firstVideo && (
@@ -800,7 +802,7 @@ export const MapView: React.FC<MapViewProps> = ({
               <button
                 onClick={() => onSelectTrip(null)}
                 className="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 shrink-0"
-                title="Zrušit výběr"
+                title={t('Zrušit výběr', 'Clear selection')}
               >
                 <X className="w-3.5 h-3.5 shrink-0" />
               </button>
@@ -811,7 +813,7 @@ export const MapView: React.FC<MapViewProps> = ({
         {/* Legend in Top Right */}
         <div className="hidden sm:block absolute top-4 right-4 z-[400] bg-white/95 backdrop-blur-md p-3 rounded-2xl shadow-lg border border-slate-200/80 text-xs space-y-1.5 max-h-[30vh] overflow-y-auto">
           <div className="font-bold text-slate-700 text-[11px] uppercase tracking-wider">
-            Legenda roků
+            {t('Legenda roků', 'Year Legend')}
           </div>
           <div className="space-y-1">
             {availableYears.map((y) => (
@@ -820,12 +822,12 @@ export const MapView: React.FC<MapViewProps> = ({
                   className="w-3.5 h-1.5 rounded-full"
                   style={{ backgroundColor: yearColorMap[y] || '#00b4d8' }}
                 />
-                <span className="font-medium text-slate-600 text-[11px]">Rok {y}</span>
+                <span className="font-medium text-slate-600 text-[11px]">{t(`Rok ${y}`, `Year ${y}`)}</span>
               </div>
             ))}
             <div className="pt-1 border-t border-slate-100 flex items-center gap-2">
               <span className="w-3.5 h-1.5 rounded-full bg-rose-600 shadow-xs" />
-              <span className="font-bold text-rose-700 text-[11px]">Vybraná trasa</span>
+              <span className="font-bold text-rose-700 text-[11px]">{t('Vybraná trasa', 'Selected route')}</span>
             </div>
           </div>
         </div>
@@ -840,22 +842,24 @@ export const MapView: React.FC<MapViewProps> = ({
                 </div>
                 <div className="min-w-0 flex-1">
                   <h4 className="font-bold text-slate-900 truncate text-[11px] sm:text-sm leading-tight">
-                    Výškový profil: {elevationData.title}
+                    {t('Výškový profil:', 'Elevation Profile:')} {elevationData.title}
                   </h4>
                   <div className="text-[10px] sm:text-[11px] text-slate-500 flex flex-wrap items-center gap-x-2 sm:gap-x-3 gap-y-0.5 mt-0.5 leading-tight">
                     <span className="text-emerald-700 font-semibold">
-                      +{elevationData.ascent} m stoupání
+                      +{elevationData.ascent} m {t('stoupání', 'gain')}
                     </span>
                     <span className="text-rose-600 font-semibold">
-                      -{elevationData.descent} m klesání
+                      -{elevationData.descent} m {t('klesání', 'loss')}
                     </span>
-                    <span>Max: {elevationData.maxEle} m n.m.</span>
-                    <span>Min: {elevationData.minEle} m n.m.</span>
+                    <span>Max: {elevationData.maxEle} {t('m n.m.', 'm a.s.l.')}</span>
+                    <span>Min: {elevationData.minEle} {t('m n.m.', 'm a.s.l.')}</span>
                     {elevationData.hasTransfers && (
                       <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-slate-900 text-white text-[9px] sm:text-[10px] font-bold">
                         <span className="w-1.5 h-1.5 rounded-full bg-white" />
                         <span>
-                          {elevationData.transferCount === 1
+                          {isEn
+                            ? `${elevationData.transferCount} ${elevationData.transferCount === 1 ? 'transfer' : 'transfers'}`
+                            : elevationData.transferCount === 1
                             ? '1 přejezd'
                             : `${elevationData.transferCount} přejezdy`}
                         </span>
@@ -870,24 +874,24 @@ export const MapView: React.FC<MapViewProps> = ({
                 <div className="hidden sm:flex items-center gap-2.5 bg-slate-50 border border-slate-200/80 px-2.5 py-1 rounded-xl text-[10px] font-semibold text-slate-600">
                   <span className="inline-flex items-center gap-1">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                    <span>Rovina (&lt;5%)</span>
+                    <span>{t('Rovina (<5%)', 'Flat (<5%)')}</span>
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-                    <span>Standard (5–10%)</span>
+                    <span>{t('Standard (5–10%)', 'Moderate (5–10%)')}</span>
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                    <span>Prudký (10–20%)</span>
+                    <span>{t('Prudký (10–20%)', 'Steep (10–20%)')}</span>
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <span className="w-2.5 h-2.5 rounded-full bg-rose-600" />
-                    <span>Extrém (&gt;20%)</span>
+                    <span>{t('Extrém (>20%)', 'Extreme (>20%)')}</span>
                   </span>
                   {elevationData.hasTransfers && (
                     <span className="inline-flex items-center gap-1 pl-2 border-l border-slate-300 text-slate-950 font-extrabold">
                       <span className="w-2.5 h-2.5 rounded-full bg-slate-950" />
-                      <span>Přejezd</span>
+                      <span>{t('Přejezd', 'Transfer')}</span>
                     </span>
                   )}
                 </div>
@@ -895,7 +899,7 @@ export const MapView: React.FC<MapViewProps> = ({
                 <button
                   onClick={() => setElevationData(null)}
                   className="p-1 sm:p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors"
-                  title="Zavřít výškový profil"
+                  title={t('Zavřít výškový profil', 'Close elevation profile')}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -918,12 +922,14 @@ export const MapView: React.FC<MapViewProps> = ({
               };
 
               const SLOPE_LABELS: Record<ElevationSlopeCat, string> = {
-                flat: 'Rovina (< 5 %)',
-                std: 'Standard (5–10 %)',
-                steep: 'Prudký svah (10–20 %)',
-                extreme: 'Extrém (> 20 %)',
-                transfer: 'Přejezd (mimo statistiky)',
+                flat: t('Rovina (< 5 %)', 'Flat (< 5%)'),
+                std: t('Standard (5–10 %)', 'Moderate (5–10%)'),
+                steep: t('Prudký svah (10–20 %)', 'Steep (10–20%)'),
+                extreme: t('Extrém (> 20 %)', 'Extreme (> 20%)'),
+                transfer: t('Přejezd (mimo statistiky)', 'Transfer (excluded from stats)'),
               };
+
+              const transferWord = t('Přejezd', 'Transfer');
 
               // 4 horizontal grid levels
               const yTicks = [
@@ -933,7 +939,7 @@ export const MapView: React.FC<MapViewProps> = ({
                 elevationData.minEle,
               ];
 
-              // 6 distance ticks along X axis showing walked km (and 'Přejezd' if a tick lands inside a transfer)
+              // 6 distance ticks along X axis showing walked km (and 'Přejezd'/'Transfer' if a tick lands inside a transfer)
               const xTickCount = 6;
               const xTicks = Array.from({ length: xTickCount }, (_, idx) => {
                 if (idx === 0) return '0.0 km';
@@ -952,7 +958,7 @@ export const MapView: React.FC<MapViewProps> = ({
                   }
                 }
                 if (closest?.isTransfer) {
-                  return 'Přejezd';
+                  return transferWord;
                 }
                 return `${(closest ? closest.dist : 0).toFixed(1)} km`;
               });
@@ -1128,7 +1134,7 @@ export const MapView: React.FC<MapViewProps> = ({
                           }}
                         >
                           <span className="w-1.5 h-1.5 rounded-full bg-white inline-block" />
-                          <span>Přejezd</span>
+                          <span>{transferWord}</span>
                         </div>
                       ))}
 
@@ -1163,39 +1169,39 @@ export const MapView: React.FC<MapViewProps> = ({
                               <>
                                 <div className="font-bold text-white flex items-center gap-1.5">
                                   <span className="w-2.5 h-2.5 rounded-full bg-slate-950 border border-white inline-block" />
-                                  <span>Úsek: Přejezd (mimo statistiky)</span>
+                                  <span>{t('Úsek: Přejezd (mimo statistiky)', 'Leg: Transfer (excluded)')}</span>
                                 </div>
                                 {hoveredPoint.transferDistKm !== undefined && (
                                   <div className="font-semibold text-slate-300">
-                                    Vzdušný přesun:{' '}
+                                    {t('Vzdušný přesun:', 'Direct gap:')}{' '}
                                     <span className="text-white">
                                       {hoveredPoint.transferDistKm.toFixed(1)} km
                                     </span>
                                   </div>
                                 )}
                                 <div className="font-semibold text-slate-300">
-                                  Ušlá vzdálenost:{' '}
+                                  {t('Ušlá vzdálenost:', 'Walked distance:')}{' '}
                                   <span className="text-white">{hoveredPoint.dist.toFixed(2)} km</span>
                                 </div>
                                 <div className="font-semibold text-emerald-400">
-                                  Výška: <span className="text-white">{hoveredPoint.ele} m n. m.</span>
+                                  {t('Výška:', 'Elevation:')} <span className="text-white">{hoveredPoint.ele} {t('m n. m.', 'm a.s.l.')}</span>
                                 </div>
                               </>
                             ) : (
                               <>
                                 <div className="font-semibold text-slate-300">
-                                  Vzdálenost:{' '}
+                                  {t('Vzdálenost:', 'Distance:')}{' '}
                                   <span className="text-white">{hoveredPoint.dist.toFixed(2)} km</span>
                                 </div>
                                 <div className="font-semibold text-emerald-400">
-                                  Výška: <span className="text-white">{hoveredPoint.ele} m n. m.</span>
+                                  {t('Výška:', 'Elevation:')} <span className="text-white">{hoveredPoint.ele} {t('m n. m.', 'm a.s.l.')}</span>
                                 </div>
                                 <div className="font-semibold flex items-center gap-1.5">
                                   <span
                                     className="w-2 h-2 rounded-full inline-block"
                                     style={{ backgroundColor: SLOPE_COLORS[hoveredPoint.slopeCat] }}
                                   />
-                                  <span className="text-slate-300">Sklon:</span>
+                                  <span className="text-slate-300">{t('Sklon:', 'Grade:')}</span>
                                   <span className="text-white">
                                     {hoveredPoint.gradePct >= 0 ? '+' : ''}
                                     {hoveredPoint.gradePct.toFixed(1)} % (
@@ -1215,7 +1221,7 @@ export const MapView: React.FC<MapViewProps> = ({
                     {xTicks.map((distLabel, i) => (
                       <span
                         key={i}
-                        className={distLabel === 'Přejezd' ? 'text-slate-900 font-bold' : ''}
+                        className={distLabel === transferWord ? 'text-slate-900 font-bold' : ''}
                       >
                         {distLabel}
                       </span>
@@ -1244,7 +1250,7 @@ export const MapView: React.FC<MapViewProps> = ({
               <X className="w-5 h-5" />
             </button>
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              Načtené trasy ({filteredTrips.length})
+              {t('Načtené trasy', 'Loaded Routes')} ({filteredTrips.length})
             </h3>
           </div>
 
@@ -1254,7 +1260,7 @@ export const MapView: React.FC<MapViewProps> = ({
               className="text-[11px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded-lg border border-rose-200 flex items-center gap-1"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>Zrušit výběr</span>
+              <span>{t('Zrušit výběr', 'Clear')}</span>
             </button>
           )}
         </div>
@@ -1263,18 +1269,18 @@ export const MapView: React.FC<MapViewProps> = ({
         <div className="p-3 bg-slate-50/70 border-b border-slate-100 space-y-2">
           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
             <Filter className="w-3 h-3 text-emerald-600" />
-            <span>Filtry zobrazení</span>
+            <span>{t('Filtry zobrazení', 'Map Filters')}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-[10px] font-semibold text-slate-500 block mb-0.5">Rok</label>
+              <label className="text-[10px] font-semibold text-slate-500 block mb-0.5">{t('Rok', 'Year')}</label>
               <select
                 value={filterYear}
                 onChange={(e) => onFilterChange({ year: e.target.value })}
                 className="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-700 font-medium outline-none"
               >
-                <option value="all">Všechny</option>
+                <option value="all">{t('Všechny', 'All')}</option>
                 {availableYears.map((y) => (
                   <option key={y} value={y.toString()}>
                     {y}
@@ -1284,36 +1290,36 @@ export const MapView: React.FC<MapViewProps> = ({
             </div>
 
             <div>
-              <label className="text-[10px] font-semibold text-slate-500 block mb-0.5">Měsíc</label>
+              <label className="text-[10px] font-semibold text-slate-500 block mb-0.5">{t('Měsíc', 'Month')}</label>
               <select
                 value={filterMonth}
                 onChange={(e) => onFilterChange({ month: e.target.value })}
                 className="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-700 font-medium outline-none"
               >
-                <option value="all">Všechny</option>
-                <option value="1">Leden</option>
-                <option value="2">Únor</option>
-                <option value="3">Březen</option>
-                <option value="4">Duben</option>
-                <option value="5">Květen</option>
-                <option value="6">Červen</option>
-                <option value="7">Červenec</option>
-                <option value="8">Srpen</option>
-                <option value="9">Září</option>
-                <option value="10">Říjen</option>
-                <option value="11">Listopad</option>
-                <option value="12">Prosinec</option>
+                <option value="all">{t('Všechny', 'All')}</option>
+                <option value="1">{t('Leden', 'January')}</option>
+                <option value="2">{t('Únor', 'February')}</option>
+                <option value="3">{t('Březen', 'March')}</option>
+                <option value="4">{t('Duben', 'April')}</option>
+                <option value="5">{t('Květen', 'May')}</option>
+                <option value="6">{t('Červen', 'June')}</option>
+                <option value="7">{t('Červenec', 'July')}</option>
+                <option value="8">{t('Srpen', 'August')}</option>
+                <option value="9">{t('Září', 'September')}</option>
+                <option value="10">{t('Říjen', 'October')}</option>
+                <option value="11">{t('Listopad', 'November')}</option>
+                <option value="12">{t('Prosinec', 'December')}</option>
               </select>
             </div>
 
             <div>
-              <label className="text-[10px] font-semibold text-slate-500 block mb-0.5">Účastník</label>
+              <label className="text-[10px] font-semibold text-slate-500 block mb-0.5">{t('Účastník', 'Participant')}</label>
               <select
                 value={filterParticipant}
                 onChange={(e) => onFilterChange({ participant: e.target.value })}
                 className="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-700 font-medium outline-none"
               >
-                <option value="all">Všichni</option>
+                <option value="all">{t('Všichni', 'All')}</option>
                 {availableParticipants.map((p) => (
                   <option key={p} value={p}>
                     {p}
@@ -1323,16 +1329,16 @@ export const MapView: React.FC<MapViewProps> = ({
             </div>
 
             <div>
-              <label className="text-[10px] font-semibold text-slate-500 block mb-0.5">Aktivita</label>
+              <label className="text-[10px] font-semibold text-slate-500 block mb-0.5">{t('Aktivita', 'Activity')}</label>
               <select
                 value={filterActivity}
                 onChange={(e) => onFilterChange({ activity: e.target.value })}
                 className="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-700 font-medium outline-none"
               >
-                <option value="all">Všechny</option>
+                <option value="all">{t('Všechny', 'All')}</option>
                 {ACTIVITY_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
-                    {opt.label}
+                    {isEn ? opt.labelEn : opt.label}
                   </option>
                 ))}
               </select>
@@ -1344,7 +1350,7 @@ export const MapView: React.FC<MapViewProps> = ({
         <div ref={tripsListContainerRef} className="flex-1 overflow-y-auto p-3 space-y-2.5 relative">
           {filteredTrips.length === 0 ? (
             <div className="text-center py-8 text-slate-400 text-xs italic bg-slate-50 rounded-xl border border-dashed border-slate-200">
-              Žádné trasy neodpovídají zvoleným filtrům.
+              {t('Žádné trasy neodpovídají zvoleným filtrům.', 'No routes match the selected filters.')}
             </div>
           ) : (
             filteredTrips.map((trip) => {
@@ -1389,7 +1395,7 @@ export const MapView: React.FC<MapViewProps> = ({
                         <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
                           <Route className="w-3 h-3 text-emerald-600" />
                           <span>
-                            Celkem: {effectiveTripDist.toFixed(1)} km
+                            {t('Celkem:', 'Total:')} {effectiveTripDist.toFixed(1)} km
                           </span>
                         </span>
                       </div>
@@ -1436,8 +1442,8 @@ export const MapView: React.FC<MapViewProps> = ({
                                   }`}
                                   title={
                                     isVisible
-                                      ? 'Skrýt tuto část trasy na mapě'
-                                      : 'Zobrazit tuto část trasy na mapě'
+                                      ? t('Skrýt tuto část trasy na mapě', 'Hide this route leg on the map')
+                                      : t('Zobrazit tuto část trasy na mapě', 'Show this route leg on the map')
                                   }
                                 >
                                   {isVisible ? (
@@ -1449,7 +1455,7 @@ export const MapView: React.FC<MapViewProps> = ({
                               ) : (
                                 <span
                                   className="w-5 h-5 rounded-md flex items-center justify-center bg-slate-100 text-slate-400 shrink-0"
-                                  title="Chybí GPX trasa"
+                                  title={t('Chybí GPX trasa', 'No GPX track')}
                                 >
                                   <Minus className="w-3 h-3" />
                                 </span>
@@ -1465,9 +1471,9 @@ export const MapView: React.FC<MapViewProps> = ({
                                     ? 'text-slate-700 hover:text-emerald-600'
                                     : 'text-slate-400 line-through'
                                 }`}
-                                title="Kliknutím zvýrazníte tuto část trasy"
+                                title={t('Kliknutím zvýrazníte tuto část trasy', 'Click to highlight this route leg')}
                               >
-                                <span>Část {mIdx + 1}</span>
+                                <span>{t('Část', 'Leg')} {mIdx + 1}</span>
                                 {segDist !== null && (
                                   <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200/80 shrink-0">
                                     {segDist.toFixed(1)} km
@@ -1487,7 +1493,7 @@ export const MapView: React.FC<MapViewProps> = ({
                                   target="_blank"
                                   rel="noreferrer"
                                   className="text-emerald-700 hover:text-emerald-800 p-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 rounded-md transition-colors flex items-center justify-center"
-                                  title="Otevřít na Mapy.cz"
+                                  title={t('Otevřít na Mapy.cz', 'Open map link')}
                                 >
                                   <MapPin className="w-3.5 h-3.5" />
                                 </a>
@@ -1502,7 +1508,7 @@ export const MapView: React.FC<MapViewProps> = ({
                                   target="_blank"
                                   rel="noreferrer"
                                   className="text-amber-700 hover:text-amber-800 p-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-200/80 rounded-md transition-colors flex items-center justify-center"
-                                  title="Fotogalerie k úseku"
+                                  title={t('Fotogalerie k úseku', 'Photo gallery for this leg')}
                                 >
                                   <Camera className="w-3.5 h-3.5" />
                                 </a>
@@ -1517,7 +1523,7 @@ export const MapView: React.FC<MapViewProps> = ({
                                   target="_blank"
                                   rel="noreferrer"
                                   className="text-rose-700 hover:text-rose-800 p-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 rounded-md transition-colors flex items-center justify-center"
-                                  title="Video k úseku"
+                                  title={t('Video k úseku', 'Video for this leg')}
                                 >
                                   <Youtube className="w-3.5 h-3.5" />
                                 </a>

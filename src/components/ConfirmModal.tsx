@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Trash2, X } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -16,13 +17,17 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   isOpen,
   title,
   message,
-  confirmText = 'Potvrdit',
-  cancelText = 'Zrušit',
+  confirmText,
+  cancelText,
   isDestructive = false,
   onConfirm,
   onCancel,
 }) => {
+  const { t } = useLanguage();
   if (!isOpen) return null;
+
+  const resolvedConfirm = confirmText ?? t('Potvrdit', 'Confirm');
+  const resolvedCancel = cancelText ?? t('Zrušit', 'Cancel');
 
   return (
     <div className="absolute md:fixed inset-0 z-[2000] flex items-center justify-center bg-stone-900/50 backdrop-blur-xs p-4 animate-in fade-in duration-200">
@@ -54,7 +59,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             onClick={onCancel}
             className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold rounded-xl transition-colors"
           >
-            {cancelText}
+            {resolvedCancel}
           </button>
           <button
             type="button"
@@ -65,7 +70,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 : 'bg-emerald-600 hover:bg-emerald-700'
             }`}
           >
-            {confirmText}
+            {resolvedConfirm}
           </button>
         </div>
       </div>

@@ -23,6 +23,7 @@ import {
   calculateCoordsDistanceKm,
   getSegmentDistanceKm,
 } from '../utils/gpxParser';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface HikeFormProps {
   editingHike: Hike | null;
@@ -44,6 +45,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
   onSave,
   onCancelEdit,
 }) => {
+  const { t, isEn } = useLanguage();
   const [name, setName] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [dateTo, setDateTo] = useState('');
@@ -98,7 +100,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
             photosUrl: r.photosUrl || r.photos || '',
             youtube: r.youtube || r.video || '',
             gpxData: r.gpxData || null,
-            gpxName: r.gpxName || (r.hasGpx ? 'GPX trasa' : ''),
+            gpxName: r.gpxName || (r.hasGpx ? t('GPX trasa', 'GPX track') : ''),
             coordinates: r.coordinates || [],
             visible: r.visible !== false,
           };
@@ -129,7 +131,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
             photosUrl: '',
             youtube: '',
             gpxData: editingHike.gpx,
-            gpxName: 'Původní GPX',
+            gpxName: t('Původní GPX', 'Original GPX'),
             coordinates: coords,
             visible: true,
           },
@@ -228,7 +230,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
     if (!file) return;
 
     if (file.size > 2 * 1024 * 1024) {
-      setErrorMsg('GPX soubor je moc velký (> 2 MB). Zkuste ho zmenšit.');
+      setErrorMsg(t('GPX soubor je moc velký (> 2 MB). Zkuste ho zmenšit.', 'GPX file is too large (> 2 MB). Please reduce its size.'));
       return;
     }
 
@@ -264,11 +266,11 @@ export const HikeForm: React.FC<HikeFormProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setErrorMsg('Zadejte název vrcholu nebo trasy.');
+      setErrorMsg(t('Zadejte název vrcholu nebo trasy.', 'Please enter a peak or route name.'));
       return;
     }
     if (totalCalculatedDistance <= 0) {
-      setErrorMsg('Zadejte platnou délku v kilometrech alespoň u jednoho úseku trasy.');
+      setErrorMsg(t('Zadejte platnou délku v kilometrech alespoň u jednoho úseku trasy.', 'Please enter a valid distance in km for at least one route segment.'));
       return;
     }
 
@@ -303,7 +305,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
     } catch (err: unknown) {
       console.error('Error saving hike:', err);
       const e = err as Error;
-      setErrorMsg(`Chyba při ukládání: ${e?.message || 'Zkuste to prosím znovu.'}`);
+      setErrorMsg(`${t('Chyba při ukládání:', 'Error saving:')} ${e?.message || t('Zkuste to prosím znovu.', 'Please try again.')}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -324,12 +326,12 @@ export const HikeForm: React.FC<HikeFormProps> = ({
             </div>
             <div>
               <h2 className="text-lg sm:text-xl font-bold text-stone-900">
-                {editingHike ? 'Úprava výšlapu' : 'Zadat nový výšlap'}
+                {editingHike ? t('Úprava výšlapu', 'Edit Hike') : t('Zadat nový výšlap', 'Add New Hike')}
               </h2>
               <p className="text-xs text-stone-500">
                 {editingHike
-                  ? 'Změny se ihned uloží do zařízení a promítnou do mapy'
-                  : 'Záznam se bezpečně uloží do zařízení a zobrazí v mapě'}
+                  ? t('Změny se ihned uloží do zařízení a promítnou do mapy', 'Changes are saved immediately to your device and shown on the map')
+                  : t('Záznam se bezpečně uloží do zařízení a zobrazí v mapě', 'Entry is safely saved to your device and displayed on the map')}
               </p>
             </div>
           </div>
@@ -339,7 +341,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
               type="button"
               onClick={onCancelEdit}
               className="text-stone-400 hover:text-stone-600 p-1.5 rounded-lg hover:bg-stone-100 transition-colors"
-              title="Zrušit úpravy"
+              title={t('Zrušit úpravy', 'Cancel editing')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -358,14 +360,14 @@ export const HikeForm: React.FC<HikeFormProps> = ({
             {/* Hike Name */}
             <div className="sm:col-span-8">
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">
-                Název vrcholu / Trasa <span className="text-emerald-600">*</span>
+                {t('Název vrcholu / Trasa', 'Peak / Route Name')} <span className="text-emerald-600">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Např. Lysá hora z Ostravice"
+                placeholder={t('Např. Lysá hora z Ostravice', 'e.g. Sněžka Ridge Loop')}
                 className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition-all text-stone-900"
               />
             </div>
@@ -373,7 +375,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
             {/* Auto-Summed Total Distance Display */}
             <div className="sm:col-span-4">
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">
-                Celková délka trasy
+                {t('Celková délka trasy', 'Total Route Distance')}
               </label>
               <div className="w-full px-3.5 py-2 bg-emerald-50/80 border border-emerald-200 rounded-xl flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-emerald-900 font-extrabold text-sm">
@@ -381,7 +383,9 @@ export const HikeForm: React.FC<HikeFormProps> = ({
                   <span>{totalCalculatedDistance.toFixed(1)} km</span>
                 </div>
                 <span className="text-[10px] font-semibold text-emerald-700 bg-white/90 px-2 py-0.5 rounded-md border border-emerald-200/70">
-                  {routes.length > 1 ? `Součet ${routes.length} úseků` : 'Podle úseku'}
+                  {routes.length > 1
+                    ? t(`Součet ${routes.length} úseků`, `Sum of ${routes.length} legs`)
+                    : t('Podle úseku', 'From leg')}
                 </span>
               </div>
             </div>
@@ -390,7 +394,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
             <div className="sm:col-span-6">
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1 flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-stone-400" />
-                Datum od <span className="text-emerald-600">*</span>
+                {t('Datum od', 'Start Date')} <span className="text-emerald-600">*</span>
               </label>
               <input
                 type="date"
@@ -405,7 +409,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
             <div className="sm:col-span-6">
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1 flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-stone-400" />
-                Datum do <span className="text-stone-400 font-normal">(volitelné pro vícedenní)</span>
+                {t('Datum do', 'End Date')} <span className="text-stone-400 font-normal">{t('(volitelné pro vícedenní)', '(optional for multi-day)')}</span>
               </label>
               <input
                 type="date"
@@ -419,13 +423,13 @@ export const HikeForm: React.FC<HikeFormProps> = ({
             <div className="sm:col-span-7">
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1 flex items-center gap-1">
                 <Users className="w-3.5 h-3.5 text-stone-400" />
-                Účastníci <span className="text-stone-400 font-normal">(oddělujte čárkou nebo text)</span>
+                {t('Účastníci', 'Participants')} <span className="text-stone-400 font-normal">{t('(oddělujte čárkou nebo text)', '(comma-separated names)')}</span>
               </label>
               <input
                 type="text"
                 value={participants}
                 onChange={(e) => setParticipants(e.target.value)}
-                placeholder="Např. Jan, Eva, se psem..."
+                placeholder={t('Např. Jan, Eva, se psem...', 'e.g. John, Anna, with dog...')}
                 className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition-all text-stone-900"
               />
             </div>
@@ -434,7 +438,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
             <div className="sm:col-span-5">
               <div className="flex items-center justify-between mb-1">
                 <label className="block text-xs font-bold uppercase tracking-wider text-stone-600">
-                  Aktivita <span className="text-stone-400 font-normal">(volitelné)</span>
+                  {t('Aktivita', 'Activity')} <span className="text-stone-400 font-normal">{t('(volitelné)', '(optional)')}</span>
                 </label>
                 {activity && (
                   <button
@@ -442,13 +446,14 @@ export const HikeForm: React.FC<HikeFormProps> = ({
                     onClick={() => setActivity('')}
                     className="text-[11px] font-semibold text-stone-400 hover:text-rose-600 transition-colors cursor-pointer"
                   >
-                    Zrušit výběr
+                    {t('Zrušit výběr', 'Clear')}
                   </button>
                 )}
               </div>
               <div className="grid grid-cols-3 gap-1.5">
                 {ACTIVITY_OPTIONS.map((opt) => {
                   const isActive = activity === opt.id;
+                  const optLabel = isEn ? opt.labelEn : opt.label;
                   return (
                     <button
                       key={opt.id}
@@ -461,15 +466,15 @@ export const HikeForm: React.FC<HikeFormProps> = ({
                       }`}
                       title={
                         isActive
-                          ? `Zrušit aktivitu ${opt.label}`
-                          : `Zvolit aktivitu: ${opt.label}`
+                          ? t(`Zrušit aktivitu ${opt.label}`, `Remove activity ${opt.labelEn}`)
+                          : t(`Zvolit aktivitu: ${opt.label}`, `Select activity: ${opt.labelEn}`)
                       }
                     >
                       <ActivitySvg
                         activity={opt.id}
                         className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : opt.colorClass}`}
                       />
-                      <span>{opt.label}</span>
+                      <span>{optLabel}</span>
                     </button>
                   );
                 })}
@@ -480,15 +485,20 @@ export const HikeForm: React.FC<HikeFormProps> = ({
             <div className="sm:col-span-12">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <label className="block text-xs font-bold uppercase tracking-wider text-stone-600">
-                  Části trasy (Délka úseku, Mapy, GPX data, Fotogalerie, YouTube videa)
+                  {t(
+                    'Části trasy (Délka úseku, Mapy, GPX data, Fotogalerie, YouTube videa)',
+                    'Route Legs (Distance, Map Links, GPX Tracks, Photo Gallery, YouTube Videos)'
+                  )}
                 </label>
                 <div className="flex items-center gap-2 text-[11px]">
                   <span className="text-stone-500 font-medium">
-                    {routes.length} {routes.length === 1 ? 'úsek' : routes.length < 5 ? 'úseky' : 'úseků'}
+                    {isEn
+                      ? `${routes.length} ${routes.length === 1 ? 'leg' : 'legs'}`
+                      : `${routes.length} ${routes.length === 1 ? 'úsek' : routes.length < 5 ? 'úseky' : 'úseků'}`}
                   </span>
                   {routes.length > 1 && (
                     <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                      Celkem: {totalCalculatedDistance.toFixed(1)} km
+                      {t('Celkem:', 'Total:')} {totalCalculatedDistance.toFixed(1)} km
                     </span>
                   )}
                 </div>
@@ -512,7 +522,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
                             <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] flex items-center justify-center font-bold">
                               {idx + 1}
                             </span>
-                            Úsek {idx + 1}
+                            {t(`Úsek ${idx + 1}`, `Leg ${idx + 1}`)}
                           </span>
                           {!isNaN(segNum) && segNum > 0 && (
                             <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/80">
@@ -525,7 +535,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
                             type="button"
                             onClick={() => removeRouteSection(idx)}
                             className="text-stone-400 hover:text-rose-600 p-1 rounded-md hover:bg-rose-50 transition-colors"
-                            title="Odebrat tento úsek"
+                            title={t('Odebrat tento úsek', 'Remove this leg')}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -538,7 +548,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
                           <label className="block text-[11px] font-semibold text-stone-700 mb-1 flex items-center gap-1">
                             <Route className="w-3 h-3 text-emerald-600" />
                             <span>
-                              Délka úseku (km) <span className="text-emerald-600">*</span>
+                              {t('Délka úseku (km)', 'Leg distance (km)')} <span className="text-emerald-600">*</span>
                             </span>
                           </label>
                           <input
@@ -546,7 +556,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
                             step="0.1"
                             min="0.1"
                             required={idx === 0 && totalCalculatedDistance <= 0}
-                            placeholder="Např. 14.5"
+                            placeholder={t('Např. 14.5', 'e.g. 14.5')}
                             value={route.distance !== undefined ? String(route.distance) : ''}
                             onChange={(e) => updateRouteField(idx, 'distance', e.target.value)}
                             className="w-full px-3 py-1.5 bg-white border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-xs font-bold text-stone-900"
@@ -557,7 +567,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
                         <div>
                           <label className="block text-[11px] font-semibold text-stone-600 mb-1 flex items-center gap-1">
                             <MapPin className="w-3 h-3 text-emerald-600" />
-                            Odkaz na Mapy.cz
+                            {t('Odkaz na Mapy.cz', 'Map link (Mapy.com / OSM)')}
                           </label>
                           <input
                             type="url"
@@ -572,7 +582,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
                         <div>
                           <label className="block text-[11px] font-semibold text-stone-600 mb-1 flex items-center gap-1">
                             <Camera className="w-3 h-3 text-amber-600" />
-                            Odkaz na fotogalerii
+                            {t('Odkaz na fotogalerii', 'Photo gallery link')}
                           </label>
                           <input
                             type="url"
@@ -587,7 +597,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
                         <div>
                           <label className="block text-[11px] font-semibold text-stone-600 mb-1 flex items-center gap-1">
                             <Youtube className="w-3 h-3 text-rose-600" />
-                            Odkaz na YouTube
+                            {t('Odkaz na YouTube', 'YouTube video link')}
                           </label>
                           <input
                             type="url"
@@ -603,7 +613,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
                       <div className="flex flex-wrap items-center gap-3 pt-1">
                         <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-stone-300 hover:border-emerald-400 rounded-lg cursor-pointer text-xs font-semibold text-stone-700 hover:text-emerald-700 shadow-2xs transition-colors">
                           <FileCode className="w-3.5 h-3.5 text-stone-500" />
-                          <span>{route.gpxName || 'Nahrát GPX soubor'}</span>
+                          <span>{route.gpxName || t('Nahrát GPX soubor', 'Upload GPX file')}</span>
                           <input
                             type="file"
                             accept=".gpx"
@@ -614,7 +624,9 @@ export const HikeForm: React.FC<HikeFormProps> = ({
                         {route.coordinates && route.coordinates.length > 0 && (
                           <span className="text-[11px] text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 flex items-center gap-1">
                             <CheckCircle2 className="w-3 h-3" />
-                            {route.coordinates.length} bodů trasy načteno
+                            {isEn
+                              ? `${route.coordinates.length} track points loaded`
+                              : `${route.coordinates.length} bodů trasy načteno`}
                           </span>
                         )}
                       </div>
@@ -628,7 +640,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
                   className="w-full py-2 px-3 border border-dashed border-emerald-300 hover:border-emerald-500 text-emerald-700 hover:bg-emerald-50/50 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Přidat další úsek trasy</span>
+                  <span>{t('Přidat další úsek trasy', 'Add another route leg')}</span>
                 </button>
               </div>
             </div>
@@ -637,13 +649,16 @@ export const HikeForm: React.FC<HikeFormProps> = ({
             <div className="sm:col-span-12">
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1 flex items-center gap-1">
                 <FileText className="w-3.5 h-3.5 text-stone-400" />
-                Poznámka / Zápisky <span className="text-stone-400 font-normal">(volitelné)</span>
+                {t('Poznámka / Zápisky', 'Notes / Journal')} <span className="text-stone-400 font-normal">{t('(volitelné)', '(optional)')}</span>
               </label>
               <textarea
                 rows={2}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Jaké bylo počasí, podmínky na hřebeni, zajímavosti..."
+                placeholder={t(
+                  'Jaké bylo počasí, podmínky na hřebeni, zajímavosti...',
+                  'Weather, trail conditions, highlights...'
+                )}
                 className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition-all text-stone-900"
               />
             </div>
@@ -657,7 +672,11 @@ export const HikeForm: React.FC<HikeFormProps> = ({
               className="flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold py-3 px-6 rounded-xl transition-all shadow-sm shadow-emerald-600/20 flex items-center justify-center gap-2 text-sm cursor-pointer"
             >
               <Save className="w-4 h-4" />
-              <span>{editingHike ? 'Uložit změny výšlapu' : 'Přidat výšlap do zápisníku'}</span>
+              <span>
+                {editingHike
+                  ? t('Uložit změny výšlapu', 'Save Hike Changes')
+                  : t('Přidat výšlap do zápisníku', 'Add Hike to Journal')}
+              </span>
             </button>
 
             {editingHike && (
@@ -666,7 +685,7 @@ export const HikeForm: React.FC<HikeFormProps> = ({
                 onClick={onCancelEdit}
                 className="bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold py-3 px-6 rounded-xl transition-colors text-sm"
               >
-                Zrušit úpravy
+                {t('Zrušit úpravy', 'Cancel')}
               </button>
             )}
           </div>

@@ -6,6 +6,7 @@ import {
   getEffectiveHikeDistanceKm,
 } from './gpxParser';
 import { parseSafeDate, formatCzechDate, getDisplayDateRange } from './dateUtils';
+import { Language, getStoredLanguage } from '../i18n/LanguageContext';
 
 export interface DailySegmentMetric {
   distKm: number;
@@ -58,6 +59,21 @@ const MONTH_NAMES_CZ = [
   'Prosinec',
 ];
 
+const MONTH_NAMES_EN = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
 function getMondayKey(d: Date): number {
   const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0, 0);
   const day = copy.getDay();
@@ -76,8 +92,13 @@ function toDayKey(d: Date): string {
 export function enrichHikesForMilestones(
   hikes: Hike[],
   filterYear: string = 'all',
-  filterParticipant: string = 'all'
+  filterParticipant: string = 'all',
+  filterActivity: string = 'all',
+  lang?: Language
 ): EnrichedHike[] {
+  const effectiveLang = lang ?? getStoredLanguage();
+  const isEn = effectiveLang === 'en';
+
   const matching = hikes.filter((trip) => {
     const d =
       parseSafeDate(trip.rawDate) ||
@@ -96,6 +117,9 @@ export function enrichHikesForMilestones(
       if (!parts.includes(filterParticipant.trim().toLowerCase())) {
         return false;
       }
+    }
+    if (filterActivity !== 'all') {
+      if (trip.activity !== filterActivity) return false;
     }
     return true;
   });
@@ -175,7 +199,10 @@ export function enrichHikesForMilestones(
       if (!isMultiDayTrip || routes.length > 1) {
         const segDist =
           getSegmentDistanceKm(m, routes.length, isMultiDayTrip ? undefined : trip.distance) ?? 0;
-        const segLabel = routes.length > 1 ? `${trip.name} (Úsek ${mIdx + 1})` : trip.name;
+        const segLabel =
+          routes.length > 1
+            ? `${trip.name} (${isEn ? 'Leg' : 'Úsek'} ${mIdx + 1})`
+            : trip.name;
         dailySegments.push({
           distKm: segDist,
           ascentM: segAsc,
@@ -218,7 +245,16 @@ export function enrichHikesForMilestones(
   return mapped;
 }
 
-export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): MilestoneStatus[] {
+export function evaluateMilestonesFromEnriched(
+  enrichedHikes: EnrichedHike[],
+  lang?: Language
+): MilestoneStatus[] {
+  const effectiveLang = lang ?? getStoredLanguage();
+  const isEn = effectiveLang === 'en';
+  const locale = isEn ? 'en-US' : 'cs-CZ';
+  const t = (cs: string, en: string) => (isEn ? en : cs);
+  const monthNames = isEn ? MONTH_NAMES_EN : MONTH_NAMES_CZ;
+
   const totalKm = enrichedHikes.reduce((acc, h) => acc + h.distKm, 0);
   const totalAscent = enrichedHikes.reduce((acc, h) => acc + h.ascentM, 0);
   const maxSingleKm = enrichedHikes.reduce((max, h) => Math.max(max, h.maxDailyDistKm), 0);
@@ -261,8 +297,8 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
       progressPct: pct,
       currentLabel: `${totalKm.toFixed(1)} / ${targetKm} km`,
       remainingLabel: isCompleted
-        ? `Splněno (${totalKm.toFixed(1)} km celkem)`
-        : `Zbývá ještě ${remaining.toFixed(1)} km`,
+        ? t(`Splněno (${totalKm.toFixed(1)} km celkem)`, `Completed (${totalKm.toFixed(1)} km total)`)
+        : t(`Zbývá ještě ${remaining.toFixed(1)} km`, `${remaining.toFixed(1)} km to go`),
     };
   };
 
@@ -305,11 +341,20 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
           : undefined,
       completedTripId: unlockedBy?.hike.id,
       progressPct: pct,
-      currentLabel: `Nejdelší denní trasa: ${maxSingleKm.toFixed(1)} / ${targetKm} km`,
+      currentLabel: t(
+        `Nejdelší denní trasa: ${maxSingleKm.toFixed(1)} / ${targetKm} km`,
+        `Longest single-day route: ${maxSingleKm.toFixed(1)} / ${targetKm} km`
+      ),
       remainingLabel:
         isCompleted && unlockedSegment
-          ? `Splněno denní trasou ${unlockedSegment.distKm.toFixed(1)} km`
-          : `V jednom dni chybí ještě ${diff.toFixed(1)} km (nejdelší denní zatím ${maxSingleKm.toFixed(1)} km)`,
+          ? t(
+              `Splněno denní trasou ${unlockedSegment.distKm.toFixed(1)} km`,
+              `Completed with a ${unlockedSegment.distKm.toFixed(1)} km day route`
+            )
+          : t(
+              `V jednom dni chybí ještě ${diff.toFixed(1)} km (nejdelší denní zatím ${maxSingleKm.toFixed(1)} km)`,
+              `Need ${diff.toFixed(1)} km more in a single day (best so far: ${maxSingleKm.toFixed(1)} km)`
+            ),
     };
   };
 
@@ -352,11 +397,20 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
           : undefined,
       completedTripId: unlockedBy?.hike.id,
       progressPct: pct,
-      currentLabel: `Max. denní stoupání: ${Math.round(maxSingleAscent).toLocaleString('cs-CZ')} / ${targetM.toLocaleString('cs-CZ')} m`,
+      currentLabel: t(
+        `Max. denní stoupání: ${Math.round(maxSingleAscent).toLocaleString(locale)} / ${targetM.toLocaleString(locale)} m`,
+        `Max daily ascent: ${Math.round(maxSingleAscent).toLocaleString(locale)} / ${targetM.toLocaleString(locale)} m`
+      ),
       remainingLabel:
         isCompleted && unlockedSegment
-          ? `Splněno denním stoupáním +${Math.round(unlockedSegment.ascentM)} m`
-          : `V jednom dni chybí ještě ${diff.toLocaleString('cs-CZ')} m stoupání`,
+          ? t(
+              `Splněno denním stoupáním +${Math.round(unlockedSegment.ascentM)} m`,
+              `Completed with +${Math.round(unlockedSegment.ascentM)} m daily ascent`
+            )
+          : t(
+              `V jednom dni chybí ještě ${diff.toLocaleString(locale)} m stoupání`,
+              `Need ${diff.toLocaleString(locale)} m more ascent in a single day`
+            ),
     };
   };
 
@@ -393,10 +447,16 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
       completedTripName: unlockedBy?.hike.name,
       completedTripId: unlockedBy?.hike.id,
       progressPct: pct,
-      currentLabel: `${Math.round(totalAscent).toLocaleString('cs-CZ')} / ${targetM.toLocaleString('cs-CZ')} m`,
+      currentLabel: `${Math.round(totalAscent).toLocaleString(locale)} / ${targetM.toLocaleString(locale)} m`,
       remainingLabel: isCompleted
-        ? `Splněno (${Math.round(totalAscent).toLocaleString('cs-CZ')} m celkem)`
-        : `Zbývá nastoupat ještě ${remaining.toLocaleString('cs-CZ')} m`,
+        ? t(
+            `Splněno (${Math.round(totalAscent).toLocaleString(locale)} m celkem)`,
+            `Completed (${Math.round(totalAscent).toLocaleString(locale)} m total)`
+          )
+        : t(
+            `Zbývá nastoupat ještě ${remaining.toLocaleString(locale)} m`,
+            `${remaining.toLocaleString(locale)} m of ascent remaining`
+          ),
     };
   };
 
@@ -412,6 +472,7 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
     const isCompleted = unlockedBy !== null;
     const pct = isCompleted ? 100 : Math.min(99, (maxElevationPoint / targetM) * 100);
     const diff = Math.max(1, Math.ceil(targetM - maxElevationPoint));
+    const unit = t('m n. m.', 'm a.s.l.');
 
     return {
       id,
@@ -423,14 +484,23 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
       isCompleted,
       completedDate: unlockedBy ? getDisplayDateRange(unlockedBy.hike) : undefined,
       completedTripName: unlockedBy
-        ? `${unlockedBy.hike.name} (${Math.round(unlockedBy.maxEleM)} m n. m.)`
+        ? `${unlockedBy.hike.name} (${Math.round(unlockedBy.maxEleM)} ${unit})`
         : undefined,
       completedTripId: unlockedBy?.hike.id,
       progressPct: pct,
-      currentLabel: `Nejvyšší bod: ${Math.round(maxElevationPoint).toLocaleString('cs-CZ')} / ${targetM.toLocaleString('cs-CZ')} m n. m.`,
+      currentLabel: t(
+        `Nejvyšší bod: ${Math.round(maxElevationPoint).toLocaleString(locale)} / ${targetM.toLocaleString(locale)} m n. m.`,
+        `Highest point: ${Math.round(maxElevationPoint).toLocaleString(locale)} / ${targetM.toLocaleString(locale)} m a.s.l.`
+      ),
       remainingLabel: isCompleted
-        ? `Splněno výstupem do ${Math.round(unlockedBy.maxEleM)} m n. m.`
-        : `Zbývá vystoupat o ${diff.toLocaleString('cs-CZ')} výškových metrů výše`,
+        ? t(
+            `Splněno výstupem do ${Math.round(unlockedBy.maxEleM)} m n. m.`,
+            `Completed by reaching ${Math.round(unlockedBy.maxEleM)} m a.s.l.`
+          )
+        : t(
+            `Zbývá vystoupat o ${diff.toLocaleString(locale)} výškových metrů výše`,
+            `Need to climb ${diff.toLocaleString(locale)} vertical meters higher`
+          ),
     };
   };
 
@@ -461,10 +531,10 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
       completedTripName: unlockedBy?.hike.name,
       completedTripId: unlockedBy?.hike.id,
       progressPct: isCompleted ? 100 : 0,
-      currentLabel: isCompleted ? '1 / 1 výšlap' : '0 / 1 výšlap',
+      currentLabel: isCompleted ? t('1 / 1 výšlap', '1 / 1 hike') : t('0 / 1 výšlap', '0 / 1 hike'),
       remainingLabel: isCompleted
-        ? `Splněno v požadovaném období`
-        : `Zbývá: 1 výšlap ${monthDesc}`,
+        ? t('Splněno v požadovaném období', 'Completed in the required season')
+        : t(`Zbývá: 1 výšlap ${monthDesc}`, `Remaining: 1 hike ${monthDesc}`),
     };
   };
 
@@ -492,17 +562,31 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
       completedDate: unlockedBy ? getDisplayDateRange(unlockedBy.hike) : undefined,
       completedTripName: unlockedBy
         ? `${unlockedBy.hike.name} (${unlockedBy.durationDays} ${
-            unlockedBy.durationDays <= 4 ? 'dny' : 'dnů'
+            isEn
+              ? unlockedBy.durationDays === 1
+                ? 'day'
+                : 'days'
+              : unlockedBy.durationDays <= 4
+              ? 'dny'
+              : 'dnů'
           })`
         : undefined,
       completedTripId: unlockedBy?.hike.id,
       progressPct: pct,
-      currentLabel: `Nejdelší akce: ${maxDurationDays} / ${minDays} dnů`,
+      currentLabel: t(
+        `Nejdelší akce: ${maxDurationDays} / ${minDays} dnů`,
+        `Longest trip: ${maxDurationDays} / ${minDays} days`
+      ),
       remainingLabel: isCompleted
-        ? `Splněno (${unlockedBy.durationDays} dnů)`
-        : `Zbývá: výšlap o délce alespoň ${minDays} dnů (chybí ${missingDays} ${
-            missingDays === 1 ? 'den' : missingDays <= 4 ? 'dny' : 'dnů'
-          } oproti nejdelšímu)`,
+        ? t(`Splněno (${unlockedBy.durationDays} dnů)`, `Completed (${unlockedBy.durationDays} days)`)
+        : t(
+            `Zbývá: výšlap o délce alespoň ${minDays} dnů (chybí ${missingDays} ${
+              missingDays === 1 ? 'den' : missingDays <= 4 ? 'dny' : 'dnů'
+            } oproti nejdelšímu)`,
+            `Remaining: a trip lasting at least ${minDays} days (${missingDays} more ${
+              missingDays === 1 ? 'day' : 'days'
+            } than your longest)`
+          ),
     };
   };
 
@@ -544,10 +628,12 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
       id: 'weekend_double',
       category: 'activity',
       icon: '🔥',
-      title: 'Víkendový dvojboj',
-      explanation: 'Výšlapy v sobotu i v neděli za sebou.',
-      humor:
+      title: t('Víkendový dvojboj', 'Weekend Double'),
+      explanation: t('Výšlapy v sobotu i v neděli za sebou.', 'Back-to-back hikes on both Saturday and Sunday.'),
+      humor: t(
         'Protože motto „Bolest přejde, krása hor zůstane“ bereš doslova a v pondělí v práci chodíš po schodech výhradně pozadu.',
+        'Because you take "pain fades, mountain views stay" literally — and walk downstairs backwards at work on Monday.'
+      ),
       isCompleted,
       completedDate: unlockedSundayDate
         ? formatCzechDate(toDayKey(unlockedSundayDate))
@@ -558,15 +644,21 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
       completedTripId: unlockedSundayHike?.hike.id,
       progressPct: isCompleted ? 100 : hasAnyWeekendHike ? 50 : 0,
       currentLabel: isCompleted
-        ? '2 / 2 víkendové dny'
+        ? t('2 / 2 víkendové dny', '2 / 2 weekend days')
         : hasAnyWeekendHike
-        ? '1 / 2 víkendové dny'
-        : '0 / 2 víkendové dny',
+        ? t('1 / 2 víkendové dny', '1 / 2 weekend days')
+        : t('0 / 2 víkendové dny', '0 / 2 weekend days'),
       remainingLabel: isCompleted
-        ? 'Splněno (sobota i neděle za sebou)'
+        ? t('Splněno (sobota i neděle za sebou)', 'Completed (Saturday & Sunday back-to-back)')
         : hasAnyWeekendHike
-        ? 'Zbývá: přidat druhý víkendový den hned po sobě (sobota + neděle)'
-        : 'Zbývá: absolvovat výšlap v sobotu i v neděli během jednoho víkendu',
+        ? t(
+            'Zbývá: přidat druhý víkendový den hned po sobě (sobota + neděle)',
+            'Remaining: hike both Saturday and Sunday in the same weekend'
+          )
+        : t(
+            'Zbývá: absolvovat výšlap v sobotu i v neděli během jednoho víkendu',
+            'Remaining: complete a hike on both Saturday and Sunday of one weekend'
+          ),
     };
   };
 
@@ -636,12 +728,18 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
       completedTripName: unlockedBy?.hike.name,
       completedTripId: unlockedBy?.hike.id,
       progressPct: pct,
-      currentLabel: `Nejdelší šňůra: ${maxWeeklyStreak} / ${targetWeeks} týdnů`,
+      currentLabel: t(
+        `Nejdelší šňůra: ${maxWeeklyStreak} / ${targetWeeks} týdnů`,
+        `Longest streak: ${maxWeeklyStreak} / ${targetWeeks} weeks`
+      ),
       remainingLabel: isCompleted
-        ? `Splněno (${maxWeeklyStreak} týdnů v řadě)`
-        : `Zbývá ještě ${remaining} ${
-            remaining === 1 ? 'týden' : remaining <= 4 ? 'týdny' : 'týdnů'
-          } v řadě`,
+        ? t(`Splněno (${maxWeeklyStreak} týdnů v řadě)`, `Completed (${maxWeeklyStreak} weeks in a row)`)
+        : t(
+            `Zbývá ještě ${remaining} ${
+              remaining === 1 ? 'týden' : remaining <= 4 ? 'týdny' : 'týdnů'
+            } v řadě`,
+            `${remaining} more consecutive ${remaining === 1 ? 'week' : 'weeks'} to go`
+          ),
     };
   };
 
@@ -683,7 +781,7 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
     const missingMonths: string[] = [];
     for (let m = 0; m < 12; m++) {
       if (!bestSet.has(m)) {
-        missingMonths.push(MONTH_NAMES_CZ[m]);
+        missingMonths.push(monthNames[m]);
       }
     }
 
@@ -691,25 +789,36 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
       id: 'all_12_months',
       category: 'activity',
       icon: '🌍',
-      title: 'Celoroční maniak',
-      explanation: 'Zaznamenaný alespoň jeden výšlap v každém z 12 měsíců v roce.',
-      humor:
+      title: t('Celoroční maniak', 'Year-Round Maniac'),
+      explanation: t(
+        'Zaznamenaný alespoň jeden výšlap v každém z 12 měsíců v roce.',
+        'At least one logged hike in every single one of the 12 months in a year.'
+      ),
+      humor: t(
         'Podařilo se ti ignorovat roční období a prokázat, že na túru je vhodné vyrazit v jakémkoli počasí. Ocenění za naprostou meteorologickou ignoranci je tvoje.',
+        'You completely ignored the seasons and proved that any weather is hiking weather. The award for total meteorological defiance is yours.'
+      ),
       isCompleted,
       completedDate: unlockedBy ? getDisplayDateRange(unlockedBy.hike) : undefined,
       completedTripName: unlockedBy
-        ? `${unlockedBy.hike.name} (rok ${unlockedYear})`
+        ? `${unlockedBy.hike.name} (${t('rok', 'year')} ${unlockedYear})`
         : undefined,
       completedTripId: unlockedBy?.hike.id,
       progressPct: (count / 12) * 100,
-      currentLabel: `${count} / 12 měsíců${bestYear && !isCompleted ? ` (rok ${bestYear})` : ''}`,
+      currentLabel: t(
+        `${count} / 12 měsíců${bestYear && !isCompleted ? ` (rok ${bestYear})` : ''}`,
+        `${count} / 12 months${bestYear && !isCompleted ? ` (year ${bestYear})` : ''}`
+      ),
       remainingLabel: isCompleted
-        ? `Splněno všech 12 měsíců v roce ${unlockedYear}`
+        ? t(`Splněno všech 12 měsíců v roce ${unlockedYear}`, `Completed all 12 months in ${unlockedYear}`)
         : count === 0
-        ? 'Zbývá: 12 měsíců'
-        : `Zbývá ještě ${12 - count} ${
-            12 - count === 1 ? 'měsíc' : 12 - count <= 4 ? 'měsíce' : 'měsíců'
-          } (${missingMonths.join(', ')})`,
+        ? t('Zbývá: 12 měsíců', 'Remaining: 12 months')
+        : t(
+            `Zbývá ještě ${12 - count} ${
+              12 - count === 1 ? 'měsíc' : 12 - count <= 4 ? 'měsíce' : 'měsíců'
+            } (${missingMonths.join(', ')})`,
+            `${12 - count} more ${12 - count === 1 ? 'month' : 'months'} to go (${missingMonths.join(', ')})`
+          ),
     };
   };
 
@@ -718,17 +827,21 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
     id: 'first_hike',
     category: 'distance',
     icon: '🥾',
-    title: 'První túra',
-    explanation: 'Splněno při 1. úspěšném výšlapu.',
-    humor:
+    title: t('První túra', 'First Trail'),
+    explanation: t('Splněno při 1. úspěšném výšlapu.', 'Unlocked on your very 1st logged hike.'),
+    humor: t(
       'Vítej na cestě! První puchýř na patě a zjištění, že tvoje pohorky po třech letech ve skříni strašně tlačí, jsou oficiálně za tebou.',
+      'Welcome to the trail! Your first heel blister and the discovery that boots stored for three years somehow shrank are officially behind you.'
+    ),
     isCompleted: firstHike !== null,
     completedDate: firstHike ? getDisplayDateRange(firstHike.hike) : undefined,
     completedTripName: firstHike?.hike.name,
     completedTripId: firstHike?.hike.id,
     progressPct: firstHike ? 100 : 0,
-    currentLabel: firstHike ? '1 / 1 výšlap' : '0 / 1 výšlap',
-    remainingLabel: firstHike ? 'Splněno 1. výšlapem' : 'Zbývá: 1 výšlap',
+    currentLabel: firstHike ? t('1 / 1 výšlap', '1 / 1 hike') : t('0 / 1 výšlap', '0 / 1 hike'),
+    remainingLabel: firstHike
+      ? t('Splněno 1. výšlapem', 'Completed with your 1st hike')
+      : t('Zbývá: 1 výšlap', 'Remaining: 1 hike'),
   };
 
   return [
@@ -736,230 +849,314 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
     evalCumulativeKm(
       'km_25',
       '🥉',
-      'Začátečník s ambicí',
-      'Celkově ušlých 25 km.',
-      'Už víš, kde máš svaly, o kterých jsi dřív ani netušil, že existují.',
+      t('Začátečník s ambicí', 'Ambitious Beginner'),
+      t('Celkově ušlých 25 km.', '25 km walked in total.'),
+      t(
+        'Už víš, kde máš svaly, o kterých jsi dřív ani netušil, že existují.',
+        'You now know the exact location of muscles you never even knew existed.'
+      ),
       25
     ),
     evalCumulativeKm(
       'km_50',
       '🥉',
-      'Padesátník',
-      'Celkově ušlých 50 km.',
-      'Polovina stovky v nohou. Tělo sice začíná protestovat, ale motivace jít příští víkend znova je ještě silnější než ranní kofeinový abstinenční příznak.',
+      t('Padesátník', 'Fifty Club'),
+      t('Celkově ušlých 50 km.', '50 km walked in total.'),
+      t(
+        'Polovina stovky v nohou. Tělo sice začíná protestovat, ale motivace jít příští víkend znova je ještě silnější než ranní kofeinový abstinenční příznak.',
+        'Halfway to a hundred. Your legs are protesting, yet the urge to hit the trail next weekend beats morning caffeine withdrawal.'
+      ),
       50
     ),
     evalCumulativeKm(
       'km_100',
       '🥈',
-      'Stovkař',
-      'Celkově ušlých 100 km.',
-      'Úctyhodná porce. Tvoje boty už mluví, nohy mají vlastní rozum a mapy.cz (nebo mapy.com) v telefonu jsou tvoje nová životní láska.',
+      t('Stovkař', 'Centurion'),
+      t('Celkově ušlých 100 km.', '100 km walked in total.'),
+      t(
+        'Úctyhodná porce. Tvoje boty už mluví, nohy mají vlastní rozum a mapy.cz (nebo mapy.com) v telefonu jsou tvoje nová životní láska.',
+        'A respectable haul. Your boots have stories, your legs have a mind of their own, and trail maps on your phone are your new true love.'
+      ),
       100
     ),
     evalSingleKm(
       'single_20',
       '🥇',
-      'Dvacetikilometrový test',
-      'Jednorázová trasa delší než 20 km.',
-      'Zjistil jsi, že svačina, co jsi měl sbalenou, byla vlastně snědená už na pátém kilometru.',
+      t('Dvacetikilometrový test', '20 km Endurance Test'),
+      t('Jednorázová trasa delší než 20 km.', 'Single-day route longer than 20 km.'),
+      t(
+        'Zjistil jsi, že svačina, co jsi měl sbalenou, byla vlastně snědená už na pátém kilometru.',
+        'You learned the hard way that the snacks packed for the whole day were actually gone by kilometer five.'
+      ),
       20
     ),
     evalSingleKm(
       'single_30',
       '🥇',
-      'Dálkový plazec',
-      'Jednorázová trasa delší než 30 km.',
-      'Pro ty, kterým denní světlo nestačí. Zjistil jsi, že podzimní tma v lese hluboko od civilizace má nečekaně „kouzelnou“ atmosféru plnou zvuků, které určitě nebyli medvědi.',
+      t('Dálkový plazec', 'Long-Distance Crawler'),
+      t('Jednorázová trasa delší než 30 km.', 'Single-day route longer than 30 km.'),
+      t(
+        'Pro ty, kterým denní světlo nestačí. Zjistil jsi, že podzimní tma v lese hluboko od civilizace má nečekaně „kouzelnou“ atmosféru plnou zvuků, které určitě nebyli medvědi.',
+        'For those who run out of daylight. Deep forest darkness far from civilization has a "magical" atmosphere full of noises that were definitely not bears.'
+      ),
       30
     ),
     evalCumulativeKm(
       'km_500',
       '👑',
-      'Magický půllitr',
-      'Celkově ušlých 500 km.',
-      'Klub vyvolených. Tvoje trasy na mapě už dávno netvoří čáry, ale vypadají jako kompletní pavučina psychopatického kartografa.',
+      t('Magický půllitr', 'Magic Half-Thousand'),
+      t('Celkově ušlých 500 km.', '500 km walked in total.'),
+      t(
+        'Klub vyvolených. Tvoje trasy na mapě už dávno netvoří čáry, ale vypadají jako kompletní pavučina psychopatického kartografa.',
+        'Welcome to the elite club. Your routes on the map no longer look like lines — they resemble the web of an obsessed cartographer.'
+      ),
       500
     ),
     evalCumulativeKm(
       'km_1000',
       '💎',
-      'Kilometrový gigant',
-      'Celkově ušlých 1000 km.',
-      'Tohle už se dá vykazovat jako regulérní migrace. Pokud nepřestaneš, brzy budeš moct učit ptáky lítat na jih.',
+      t('Kilometrový gigant', 'Kilometer Giant'),
+      t('Celkově ušlých 1000 km.', '1,000 km walked in total.'),
+      t(
+        'Tohle už se dá vykazovat jako regulérní migrace. Pokud nepřestaneš, brzy budeš moct učit ptáky lítat na jih.',
+        'This officially qualifies as seasonal migration. Keep going and you will soon be teaching birds how to fly south.'
+      ),
       1000
     ),
     evalCumulativeKm(
       'km_1500',
       '🌌',
-      'Chodec nekonečna',
-      'Celkově ušlých 1500 km.',
-      'Tvé nohy teď patří do seznamu národních památek a pohorky mají právo na vlastní občanský průkaz.',
+      t('Chodec nekonečna', 'Infinity Walker'),
+      t('Celkově ušlých 1500 km.', '1,500 km walked in total.'),
+      t(
+        'Tvé nohy teď patří do seznamu národních památek a pohorky mají právo na vlastní občanský průkaz.',
+        'Your legs now belong on the national heritage list and your hiking boots deserve their own passport.'
+      ),
       1500
     ),
     evalSingleAscent(
       'asc_500',
       '🟢',
-      'První kopeček',
-      'Jednorázové stoupání D+ > 500 m.',
-      'První pořádný test plic a stehenních svalů. Zjistil jsi, že kopeček v popisu trasy na internetu byl ve skutečnosti vertikální stěna.',
+      t('První kopeček', 'First Real Hill'),
+      t('Jednorázové stoupání D+ > 500 m.', 'Single-day ascent D+ > 500 m.'),
+      t(
+        'První pořádný test plic a stehenních svalů. Zjistil jsi, že kopeček v popisu trasy na internetu byl ve skutečnosti vertikální stěna.',
+        'First true test of lungs and quads. That "gentle climb" in the online route description turned out to be a vertical wall.'
+      ),
       500
     ),
     evalSingleAscent(
       'asc_1000',
       '⛰️',
-      'Pokořitel tisícovky',
-      'Jednorázové stoupání D+ > 1000 m.',
-      'Tři sta metrů převýšení za hodinu do kopce? Tvoje tepová frekvence se na chvíli dotkla vesmíru, ale hřeben a výhled stály za ten tichý pláč.',
+      t('Pokořitel tisícovky', '1,000 m Vertical'),
+      t('Jednorázové stoupání D+ > 1000 m.', 'Single-day ascent D+ > 1,000 m.'),
+      t(
+        'Tři sta metrů převýšení za hodinu do kopce? Tvoje tepová frekvence se na chvíli dotkla vesmíru, ale hřeben a výhled stály za ten tichý pláč.',
+        'Climbing 300 vertical meters per hour? Your heart rate briefly touched outer space, but the ridge view was worth every quiet tear.'
+      ),
       1000
     ),
     evalSingleAscent(
       'asc_1500',
       '🏔️',
-      'Kamzíkův sen',
-      'Jednorázové stoupání D+ > 1500 m.',
-      'Začínáš podezřívat gravitaci z osobní msty a začínáš zvažovat, že tvá kolena ti brzy napíšou výpověď.',
+      t('Kamzíkův sen', 'Chamois Dream'),
+      t('Jednorázové stoupání D+ > 1500 m.', 'Single-day ascent D+ > 1,500 m.'),
+      t(
+        'Začínáš podezřívat gravitaci z osobní msty a začínáš zvažovat, že tvá kolena ti brzy napíšou výpověď.',
+        'You suspect gravity has a personal vendetta against you, and your knees are drafting a formal resignation letter.'
+      ),
       1500
     ),
     evalCumulativeAscent(
       'asc_total_10k',
       '🦅',
-      'Hřebenový dravec',
-      'Celkově nastoupáno 10 000 m.',
-      'Součet stoupání už oficiálně překonal výšku několika dopravních letadel. Gratulace, tvé nohy jsou teď certifikovaný vysokohorský výtah.',
+      t('Hřebenový dravec', 'Ridge Predator'),
+      t('Celkově nastoupáno 10 000 m.', '10,000 m of total elevation gain.'),
+      t(
+        'Součet stoupání už oficiálně překonal výšku několika dopravních letadel. Gratulace, tvé nohy jsou teď certifikovaný vysokohorský výtah.',
+        'Your total climb has officially surpassed commercial airliner cruising altitude. Congrats — your legs are now a certified alpine elevator.'
+      ),
       10000
     ),
     evalCumulativeAscent(
       'asc_total_20k',
       '🦅',
-      'Dvojitý Mount Everest',
-      'Celkově nastoupáno 20 000 m.',
-      'Odteď se můžeš bavit s horolezci na stejné úrovni, i když to chodíš s batohem a psem v Česku a na Slovensku.',
+      t('Dvojitý Mount Everest', 'Double Mount Everest'),
+      t('Celkově nastoupáno 20 000 m.', '20,000 m of total elevation gain.'),
+      t(
+        'Odteď se můžeš bavit s horolezci na stejné úrovni, i když to chodíš s batohem a psem v Česku a na Slovensku.',
+        'You can now talk shop with Himalayan mountaineers as an equal — even if you earned it with a daypack on local ridges.'
+      ),
       20000
     ),
     evalCumulativeAscent(
       'asc_total_30k',
       '🦅',
-      'Stratosférický chodec',
-      'Celkově nastoupáno 30 000 m.',
-      'Už jsi výš než oblaka, tvoje nadmořská výška je omezena jen tím, kam ještě vede turistická značka.',
+      t('Stratosférický chodec', 'Stratospheric Hiker'),
+      t('Celkově nastoupáno 30 000 m.', '30,000 m of total elevation gain.'),
+      t(
+        'Už jsi výš než oblaka, tvoje nadmořská výška je omezena jen tím, kam ještě vede turistická značka.',
+        'You are well above the clouds now — limited only by how high the trail blazes go.'
+      ),
       30000
     ),
     evalCumulativeAscent(
       'asc_total_40k',
       '🦅',
-      'Oběžná dráha',
-      'Celkově nastoupáno 40 000 m.',
-      'Brzy si na tebe budou stěžovat satelity, že jim zavazíš v letové dráze.',
+      t('Oběžná dráha', 'Low Earth Orbit'),
+      t('Celkově nastoupáno 40 000 m.', '40,000 m of total elevation gain.'),
+      t(
+        'Brzy si na tebe budou stěžovat satelity, že jim zavazíš v letové dráze.',
+        'Satellites will soon be filing complaints that you are blocking their flight path.'
+      ),
       40000
     ),
     evalCumulativeAscent(
       'asc_total_50k',
       '🦅',
-      'Vládce stratosféry (a všeho pod ní)',
-      'Celkově nastoupáno 50 000 m.',
-      'Tvé tělo se plně adaptovalo a zvažuje, že si začne účtovat mýtné za každý metr, který na něm nastoupáš.',
+      t('Vládce stratosféry (a všeho pod ní)', 'Ruler of the Stratosphere'),
+      t('Celkově nastoupáno 50 000 m.', '50,000 m of total elevation gain.'),
+      t(
+        'Tvé tělo se plně adaptovalo a zvažuje, že si začne účtovat mýtné za každý metr, který na něm nastoupáš.',
+        'Your body has fully adapted and is considering charging a toll for every vertical meter you climb.'
+      ),
       50000
     ),
     evalPeakAltitude(
       'peak_1500',
       '🏔️',
-      'Vysokohorák',
-      'Návštěva bodu nad 1500 m n. m.',
-      'Vzduch nahoře je sice řidší, ale tvoje ego a radost z výhledu na inverzi v údolí rostou do gigantických rozměrů.',
+      t('Vysokohorák', 'High-Mountain Explorer'),
+      t('Návštěva bodu nad 1500 m n. m.', 'Reached an altitude above 1,500 m a.s.l.'),
+      t(
+        'Vzduch nahoře je sice řidší, ale tvoje ego a radost z výhledu na inverzi v údolí rostou do gigantických rozměrů.',
+        'The air is thinner up here, yet your joy gazing down at the valley cloud inversion grows to epic proportions.'
+      ),
       1500
     ),
     evalPeakAltitude(
       'peak_2000',
       '🏔️',
-      'Dotek nebes',
-      'Návštěva bodu nad 2000 m n. m.',
-      'Vítej tam, kde lišky dávají dobrou noc a mraky ti doslova protékají mezi prsty.',
+      t('Dotek nebes', 'Touch the Sky'),
+      t('Návštěva bodu nad 2000 m n. m.', 'Reached an altitude above 2,000 m a.s.l.'),
+      t(
+        'Vítej tam, kde lišky dávají dobrou noc a mraky ti doslova protékají mezi prsty.',
+        'Welcome to the alpine sky where the clouds literally drift right between your fingers.'
+      ),
       2000
     ),
     evalSeasonalMonths(
       'season_winter',
       '❄️',
-      'Zimní vlk',
-      'Výšlap uskutečněný v lednu.',
-      'Zatímco normální lidé sedí u kamen, pijí čaj a kynou, ty se s čepicí zmrzlých nudlí u nosu brodíš závějí a tvrdíš všem, jak je venku vlastně krásně.',
+      t('Zimní vlk', 'Winter Wolf'),
+      t('Výšlap uskutečněný v lednu.', 'A hike completed in January.'),
+      t(
+        'Zatímco normální lidé sedí u kamen, pijí čaj a kynou, ty se s čepicí zmrzlých nudlí u nosu brodíš závějí a tvrdíš všem, jak je venku vlastně krásně.',
+        'While sensible people sip tea by the fireplace, you wade through snowdrifts with frozen eyelashes insisting it is lovely outside.'
+      ),
       [0],
-      'v lednu'
+      t('v lednu', 'in January')
     ),
     evalSeasonalMonths(
       'season_spring',
       '🌱',
-      'Jarní blátochod',
-      'Výšlap uskutečněný v dubnu.',
-      'Optimismus první jarní oblevy tě zahřeje přesně do té chvíle, než ti bota poprvé zajede pět centimetrů do bažiny, co se dřív tvářila jako cesta.',
+      t('Jarní blátochod', 'Spring Mud Walker'),
+      t('Výšlap uskutečněný v dubnu.', 'A hike completed in April.'),
+      t(
+        'Optimismus první jarní oblevy tě zahřeje přesně do té chvíle, než ti bota poprvé zajede pět centimetrů do bažiny, co se dřív tvářila jako cesta.',
+        'Spring thaw optimism keeps you warm right until your boot sinks ankle-deep into a bog disguised as a trail.'
+      ),
       [3],
-      'v dubnu'
+      t('v dubnu', 'in April')
     ),
     evalSeasonalMonths(
       'season_summer',
       '☀️',
-      'Letní horkovzdušný balon',
-      'Výšlap uskutečněný v červenci.',
-      'Sbalil sis vodu pro slona, ale stejně máš na hřebeni pocit, že se z tebe stal sušený plátek ovoce.',
+      t('Letní horkovzdušný balon', 'Summer Heatwave'),
+      t('Výšlap uskutečněný v červenci.', 'A hike completed in July.'),
+      t(
+        'Sbalil sis vodu pro slona, ale stejně máš na hřebeni pocit, že se z tebe stal sušený plátek ovoce.',
+        'You packed enough water for an elephant, yet on the sunny ridge you still feel like a piece of dried fruit.'
+      ),
       [6],
-      'v červenci'
+      t('v červenci', 'in July')
     ),
     evalSeasonalMonths(
       'season_autumn',
       '🍂',
-      'Podzimní inverze',
-      'Výšlap uskutečněný v říjnu.',
-      'Barevné listí, klid a vůně mlhy. A taky ta úžasná schopnost obléknout si bundu a zase ji po pěti minutách sundat, protože se při stoupání vaříš.',
+      t('Podzimní inverze', 'Autumn Inversion'),
+      t('Výšlap uskutečněný v říjnu.', 'A hike completed in October.'),
+      t(
+        'Barevné listí, klid a vůně mlhy. A taky ta úžasná schopnost obléknout si bundu a zase ji po pěti minutách sundat, protože se při stoupání vaříš.',
+        'Golden leaves, quiet trails, misty ridges — plus the fine art of putting on a jacket and taking it right back off five minutes into every climb.'
+      ),
       [9],
-      'v říjnu'
+      t('v říjnu', 'in October')
     ),
     evalMultiDay(
       'multiday_2',
       '🏨',
-      'Vícedenní přechod',
-      'Zaznamenaný výšlap trvající min. 2 dny.',
-      'Žádné spaní pod širákem a jehličí ve vlasech – večer tě čeká teplá sprcha, měkká postel v penzionu a pocit, že civilizace má něco do sebe.',
+      t('Vícedenní přechod', 'Multi-Day Traverse'),
+      t('Zaznamenaný výšlap trvající min. 2 dny.', 'Logged trip lasting at least 2 days.'),
+      t(
+        'Žádné spaní pod širákem a jehličí ve vlasech – večer tě čeká teplá sprcha, měkká postel v penzionu a pocit, že civilizace má něco do sebe.',
+        'No pine needles in your hair — a warm shower, a cozy guesthouse bed, and a hot dinner prove civilization has its perks.'
+      ),
       2
     ),
     evalMultiDay(
       'multiday_6',
       '🏨',
-      'Zkušený kočovník',
-      'Zaznamenaný výšlap trvající víc než 5 dnů.',
-      'Týdenní šňůra výšlapů, kde sice poctivě šlapeš od rána do večera, ale díky večernímu zázemí máš vždy vypráno, usušeno a voníš mýdlem.',
+      t('Zkušený kočovník', 'Seasoned Nomad'),
+      t('Zaznamenaný výšlap trvající víc než 5 dnů.', 'Logged trip lasting more than 5 days.'),
+      t(
+        'Týdenní šňůra výšlapů, kde sice poctivě šlapeš od rána do večera, ale díky večernímu zázemí máš vždy vypráno, usušeno a voníš mýdlem.',
+        'A full week of dawn-to-dusk hiking, yet thanks to evening lodging your gear is dry and you still smell like soap.'
+      ),
       6
     ),
     evalMultiDay(
       'multiday_11',
       '🏨',
-      'Expediční vůdce',
-      'Zaznamenaný výšlap trvající víc než 10 dnů.',
-      'Desetidenní maraton v nohách, ale protože se spí v suchu a pod střechou, tvoje vybavení i morálka drží pohromadě lépe než leckterá předpověď počasí.',
+      t('Expediční vůdce', 'Expedition Leader'),
+      t('Zaznamenaný výšlap trvající víc než 10 dnů.', 'Logged trip lasting more than 10 days.'),
+      t(
+        'Desetidenní maraton v nohách, ale protože se spí v suchu a pod střechou, tvoje vybavení i morálka drží pohromadě lépe než leckterá předpověď počasí.',
+        'Over ten days on your feet — and with a roof overhead each night, your morale holds up far better than any mountain weather forecast.'
+      ),
       11
     ),
     evalWeekendDouble(),
     evalWeeklyStreak(
       'streak_10w',
       '🗓️',
-      'Železný základ (10 týdnů)',
-      'Výšlapy po 10 týdnů v řadě.',
-      'První velký test vytrvalosti. Tvoje okolí už chápe, že víkend bez hřebene prostě neexistuje.',
+      t('Železný základ (10 týdnů)', 'Iron Foundation (10 Weeks)'),
+      t('Výšlapy po 10 týdnů v řadě.', 'Hikes for 10 consecutive weeks.'),
+      t(
+        'První velký test vytrvalosti. Tvoje okolí už chápe, že víkend bez hřebene prostě neexistuje.',
+        'The first major test of consistency. Friends and family now accept that a weekend without a ridge simply does not exist.'
+      ),
       10
     ),
     evalWeeklyStreak(
       'streak_20w',
       '🗓️',
-      'Půlroční mašina (20 týdnů)',
-      'Výšlapy po 20 týdnů v řadě.',
-      'Polovina roku v neustálém pohybu. Boty v předsíni už pomalu odmítají chodit do skříně, protože vědí, že brzy půjdou ven zas.',
+      t('Půlroční mašina (20 týdnů)', 'Half-Year Machine (20 Weeks)'),
+      t('Výšlapy po 20 týdnů v řadě.', 'Hikes for 20 consecutive weeks.'),
+      t(
+        'Polovina roku v neustálém pohybu. Boty v předsíni už pomalu odmítají chodit do skříně, protože vědí, že brzy půjdou ven zas.',
+        'Nearly half a year in constant motion. Your boots refuse to stay in the closet because they know they are heading right back out.'
+      ),
       20
     ),
     evalWeeklyStreak(
       'streak_30w',
       '🗓️',
-      'Nezastavitelný kolos (30 týdnů)',
-      'Výšlapy po 30 týdnů v řadě.',
-      'Absolutní špička disciplíny. Víkend bez výšlapu v tobě už vyvolává abstinenční příznaky a lehkou paniku.',
+      t('Nezastavitelný kolos (30 týdnů)', 'Unstoppable Force (30 Weeks)'),
+      t('Výšlapy po 30 týdnů v řadě.', 'Hikes for 30 consecutive weeks.'),
+      t(
+        'Absolutní špička disciplíny. Víkend bez výšlapu v tobě už vyvolává abstinenční příznaky a lehkou paniku.',
+        'Peak trail discipline. A weekend without a hike now triggers genuine withdrawal symptoms and mild panic.'
+      ),
       30
     ),
     evalAll12Months(),
@@ -969,8 +1166,9 @@ export function evaluateMilestonesFromEnriched(enrichedHikes: EnrichedHike[]): M
 export function evaluateMilestonesForParticipant(
   hikes: Hike[],
   participantName: string,
-  filterYear: string = new Date().getFullYear().toString()
+  filterYear: string = new Date().getFullYear().toString(),
+  lang?: Language
 ): MilestoneStatus[] {
-  const enriched = enrichHikesForMilestones(hikes, filterYear, participantName);
-  return evaluateMilestonesFromEnriched(enriched);
+  const enriched = enrichHikesForMilestones(hikes, filterYear, participantName, 'all', lang);
+  return evaluateMilestonesFromEnriched(enriched, lang);
 }

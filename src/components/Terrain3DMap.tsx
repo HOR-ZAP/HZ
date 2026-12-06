@@ -12,6 +12,7 @@ import { Coordinate } from '../types';
 import { calculateDistanceKm } from '../utils/gpxParser';
 import { renderCustomMapTileToCanvas } from '../utils/customMapLayer';
 import { getMapaSettingsSignature, useMapaSettings } from '../utils/mapSettings';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export interface Route3DItem {
   id: string;
@@ -715,6 +716,7 @@ export const Terrain3DMap = forwardRef<Terrain3DMapHandle, Terrain3DMapProps>(
     },
     ref
   ) => {
+    const { t, isEn } = useLanguage();
     const containerRef = useRef<HTMLDivElement | null>(null);
     const sceneRef = useRef<THREE.Scene | null>(null);
     const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
@@ -1925,7 +1927,7 @@ export const Terrain3DMap = forwardRef<Terrain3DMapHandle, Terrain3DMapProps>(
                       ? 'bg-slate-900/92 hover:bg-slate-800 text-amber-300 border-amber-400/75 z-20'
                       : 'bg-slate-900/88 hover:bg-slate-800 text-sky-200 border-slate-500/80 z-10'
                   }`}
-                  title={`${poi.name}${poi.ele ? ` (${poi.ele} m n.m.)` : ''} – kliknutím přiblížíte`}
+                  title={`${poi.name}${poi.ele ? ` (${poi.ele} ${t('m n.m.', 'm a.s.l.')})` : ''} – ${t('kliknutím přiblížíte', 'click to zoom in')}`}
                 >
                   <span>{getPoiIcon(poi.category)}</span>
                   <span>{poi.name}</span>
@@ -1957,7 +1959,7 @@ export const Terrain3DMap = forwardRef<Terrain3DMapHandle, Terrain3DMapProps>(
             style={{ display: 'none' }}
             className="absolute top-0 left-0 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold shadow-lg border-2 border-white whitespace-nowrap z-30"
           >
-            CÍL
+            {t('CÍL', 'FINISH')}
           </div>
 
           <div
@@ -1966,7 +1968,7 @@ export const Terrain3DMap = forwardRef<Terrain3DMapHandle, Terrain3DMapProps>(
             className="absolute top-0 left-0 px-2.5 py-1 rounded-xl bg-slate-900/90 text-amber-300 text-[11px] font-extrabold shadow-xl border border-amber-400/70 whitespace-nowrap items-center gap-1 z-25"
           >
             <span>🏔️</span>
-            <span>{peakElevationLabel ?? ''} m n.m.</span>
+            <span>{peakElevationLabel ?? ''} {isEn ? 'm a.s.l.' : 'm n.m.'}</span>
           </div>
 
           <div
@@ -1974,7 +1976,7 @@ export const Terrain3DMap = forwardRef<Terrain3DMapHandle, Terrain3DMapProps>(
             style={{ display: 'none' }}
             className="absolute top-0 left-0 px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 text-[10px] font-bold border border-slate-600/80 shadow-md whitespace-nowrap"
           >
-            ▲ SEVER
+            {t('▲ SEVER', '▲ NORTH')}
           </div>
         </div>
 
@@ -1982,7 +1984,7 @@ export const Terrain3DMap = forwardRef<Terrain3DMapHandle, Terrain3DMapProps>(
         {isLoadingDiorama && (
           <div className="absolute top-16 left-1/2 -translate-x-1/2 z-[450] bg-slate-900/90 backdrop-blur-md text-emerald-300 border border-emerald-500/40 px-4 py-2 rounded-xl shadow-xl text-xs font-bold flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-            <span>Modeluji 3D diorámu terénu…</span>
+            <span>{t('Modeluji 3D diorámu terénu…', 'Building 3D terrain diorama…')}</span>
           </div>
         )}
       </div>

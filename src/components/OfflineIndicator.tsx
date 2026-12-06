@@ -1,5 +1,6 @@
 import React from 'react';
 import { WifiOff, CloudOff, RefreshCw } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface OfflineIndicatorProps {
   isOnline: boolean;
@@ -16,6 +17,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
   isSyncing,
   onClick,
 }) => {
+  const { t } = useLanguage();
   const isOffline = !isOnline || isManualOffline;
 
   if (!isOffline && pendingCount === 0 && !isSyncing) {
@@ -31,7 +33,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
           ? 'bg-amber-950/95 text-amber-100 border-amber-500/50 hover:bg-amber-900'
           : 'bg-emerald-950/95 text-emerald-100 border-emerald-500/50 hover:bg-emerald-900'
       }`}
-      title="Otevřít správu offline režimu a map"
+      title={t('Otevřít správu offline režimu a map', 'Open offline mode & map management')}
     >
       {isSyncing ? (
         <RefreshCw className="w-3.5 h-3.5 text-emerald-400 animate-spin shrink-0" />
@@ -45,12 +47,12 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
 
       <span className="whitespace-nowrap">
         {isSyncing
-          ? 'Synchronizuji změny…'
+          ? t('Synchronizuji změny…', 'Syncing changes…')
           : isManualOffline
-          ? 'Ruční offline režim'
+          ? t('Ruční offline režim', 'Manual offline mode')
           : !isOnline
-          ? 'Offline režim (bez signálu)'
-          : `Čeká ${pendingCount} změn na synchronizaci`}
+          ? t('Offline režim (bez signálu)', 'Offline mode (no signal)')
+          : t(`Čeká ${pendingCount} změn na synchronizaci`, `${pendingCount} changes pending sync`)}
       </span>
 
       {isOffline && pendingCount > 0 && (

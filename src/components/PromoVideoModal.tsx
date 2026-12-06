@@ -13,6 +13,7 @@ import {
   Monitor,
   Smartphone,
 } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface PromoVideoModalProps {
   isOpen: boolean;
@@ -24,6 +25,7 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { isEn, t, brandFullName } = useLanguage();
   const [copiedLink, setCopiedLink] = useState(false);
   const [aspectFormat, setAspectFormat] = useState<'16:9' | '9:16'>('16:9');
 
@@ -36,8 +38,9 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
   const activeVideoUrl = aspectFormat === '16:9' ? video16x9Url : video9x16Url;
 
   const handleCopyShareText = async () => {
-    const shareText =
-      '🏔️ Horský zápisník a Archív tras — Váš osobní offline deník GPX výšlapů s interaktivní 2D a 3D mapou, výškovými profily, analytikou a zálohou na vlastní Google Disk. Vyzkoušejte na: https://hor-zap.github.io/HZ/';
+    const shareText = isEn
+      ? '🏔️ Mountain Journal & Trail Archive — Your personal offline GPX hiking logbook with interactive 2D & 3D maps, elevation profiles, analytics, and Google Drive backup. Try it at: https://hor-zap.github.io/HZ/'
+      : '🏔️ Horský zápisník a Archív tras — Váš osobní offline deník GPX výšlapů s interaktivní 2D a 3D mapou, výškovými profily, analytikou a zálohou na vlastní Google Disk. Vyzkoušejte na: https://hor-zap.github.io/HZ/';
     try {
       await navigator.clipboard.writeText(shareText);
       setCopiedLink(true);
@@ -64,13 +67,21 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
             </div>
             <div>
               <h2 className="text-sm sm:text-base font-extrabold text-white leading-tight flex flex-wrap items-center gap-2">
-                <span>Propagační video — Horský zápisník a Archív tras</span>
+                <span>
+                  {t('Propagační video', 'Promo Video')} — {brandFullName}
+                </span>
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  42 s · 16:9 &amp; 9:16 HD · Hudba (YouTube OK)
+                  {t(
+                    '42 s · 16:9 & 9:16 HD · Hudba (YouTube OK)',
+                    '42s · 16:9 & 9:16 HD · Music (YouTube OK)'
+                  )}
                 </span>
               </h2>
               <p className="text-xs text-stone-400">
-                Prezentace 6 hlavních funkcí: 2D mapa tras, body zájmu, statistiky, systém milníků, 3D dioráma s přeletem a výškový profil se sklonem
+                {t(
+                  'Prezentace 6 hlavních funkcí: 2D mapa tras, body zájmu, statistiky, systém milníků, 3D dioráma s přeletem a výškový profil se sklonem',
+                  'Showcase of 6 core features: 2D trail map, trail services, analytics, milestones, 3D terrain flyover, and slope-colored elevation profile'
+                )}
               </p>
             </div>
           </div>
@@ -79,7 +90,7 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
             type="button"
             onClick={onClose}
             className="p-2 rounded-xl text-stone-400 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer shrink-0"
-            aria-label="Zavřít video"
+            aria-label={t('Zavřít video', 'Close video')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -100,7 +111,7 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
                 }`}
               >
                 <Monitor className="w-3.5 h-3.5" />
-                <span>16:9 Na šířku</span>
+                <span>{t('16:9 Na šířku', '16:9 Landscape')}</span>
                 <span className="hidden sm:inline text-[10px] font-semibold opacity-80">
                   (YouTube / Web)
                 </span>
@@ -115,7 +126,7 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
                 }`}
               >
                 <Smartphone className="w-3.5 h-3.5" />
-                <span>9:16 Na výšku</span>
+                <span>{t('9:16 Na výšku', '9:16 Vertical')}</span>
                 <span className="hidden sm:inline text-[10px] font-semibold opacity-80">
                   (Shorts / Reels / TikTok)
                 </span>
@@ -124,8 +135,14 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
 
             <span className="text-[11px] font-medium text-stone-400">
               {aspectFormat === '16:9'
-                ? 'Rozlišení 1280 × 720 px · YouTube, Facebook, Web'
-                : 'Rozlišení 720 × 1280 px · YouTube Shorts, Instagram Reels, TikTok'}
+                ? t(
+                    'Rozlišení 1280 × 720 px · YouTube, Facebook, Web',
+                    'Resolution 1280 × 720 px · YouTube, Facebook, Web'
+                  )
+                : t(
+                    'Rozlišení 720 × 1280 px · YouTube Shorts, Instagram Reels, TikTok',
+                    'Resolution 720 × 1280 px · YouTube Shorts, Instagram Reels, TikTok'
+                  )}
             </span>
           </div>
 
@@ -144,7 +161,10 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
               playsInline
               className="w-full h-full object-contain"
             >
-              Váš prohlížeč nepodporuje přehrávání MP4 videa.
+              {t(
+                'Váš prohlížeč nepodporuje přehrávání MP4 videa.',
+                'Your browser does not support MP4 video playback.'
+              )}
             </video>
           </div>
 
@@ -155,9 +175,14 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
                 <MapPin className="w-3 h-3" />
                 <span>1 / 6 · 0:04 – 0:09</span>
               </div>
-              <div className="font-bold text-stone-100 mt-1">Grafické zobrazení na mapě</div>
+              <div className="font-bold text-stone-100 mt-1">
+                {t('Grafické zobrazení na mapě', 'Interactive Trail Map')}
+              </div>
               <p className="text-[11px] text-stone-400 mt-0.5">
-                Přehledné barevné vykreslení všech jednodenních i vícedenních tras napříč pohořími.
+                {t(
+                  'Přehledné barevné vykreslení všech jednodenních i vícedenních tras napříč pohořími.',
+                  'Color-coded rendering of all your day hikes and multi-day treks across mountain ranges.'
+                )}
               </p>
             </div>
 
@@ -166,9 +191,14 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
                 <Compass className="w-3 h-3" />
                 <span>2 / 6 · 0:10 – 0:15</span>
               </div>
-              <div className="font-bold text-stone-100 mt-1">Ubytování, občerstvení a parkoviště</div>
+              <div className="font-bold text-stone-100 mt-1">
+                {t('Ubytování, občerstvení a parkoviště', 'Stays, Food & Parking')}
+              </div>
               <p className="text-[11px] text-stone-400 mt-0.5">
-                Body zájmu v okolí trasy: parkoviště (P), horské chaty a občerstvení (H), ubytování (U) a kempy (K).
+                {t(
+                  'Body zájmu v okolí trasy: parkoviště (P), horské chaty a občerstvení (H), ubytování (U) a kempy (K).',
+                  'Points of interest around your route: parking (P), mountain huts & dining (H), stays (U), and campsites (K).'
+                )}
               </p>
             </div>
 
@@ -177,9 +207,14 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
                 <BarChart3 className="w-3 h-3" />
                 <span>3 / 6 · 0:15 – 0:20</span>
               </div>
-              <div className="font-bold text-stone-100 mt-1">Různé statistiky a grafy</div>
+              <div className="font-bold text-stone-100 mt-1">
+                {t('Různé statistiky a grafy', 'Analytics & Charts')}
+              </div>
               <p className="text-[11px] text-stone-400 mt-0.5">
-                Aktivní dny, celkové kilometry, osobní rekordy a detailní graf kumulativního převýšení.
+                {t(
+                  'Aktivní dny, celkové kilometry, osobní rekordy a detailní graf kumulativního převýšení.',
+                  'Active days, total kilometers, personal records, and cumulative elevation gain charts.'
+                )}
               </p>
             </div>
 
@@ -188,9 +223,14 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
                 <Sparkles className="w-3 h-3" />
                 <span>4 / 6 · 0:21 – 0:26</span>
               </div>
-              <div className="font-bold text-stone-100 mt-1">Systém milníků a výzev</div>
+              <div className="font-bold text-stone-100 mt-1">
+                {t('Systém milníků a výzev', 'Milestones & Challenges')}
+              </div>
               <p className="text-[11px] text-stone-400 mt-0.5">
-                Motivační milníky s vtipnými komentáři, postupem plnění a proklikem přímo na mapu výšlapu.
+                {t(
+                  'Motivační milníky s vtipnými komentáři, postupem plnění a proklikem přímo na mapu výšlapu.',
+                  'Motivational milestones with playful quotes, progress tracking, and direct links to the unlocking hike.'
+                )}
               </p>
             </div>
 
@@ -199,9 +239,14 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
                 <Mountain className="w-3 h-3" />
                 <span>5 / 6 · 0:26 – 0:31</span>
               </div>
-              <div className="font-bold text-stone-100 mt-1">3D dioráma trasy s přeletem</div>
+              <div className="font-bold text-stone-100 mt-1">
+                {t('3D dioráma trasy s přeletem', '3D Route Diorama & Flyover')}
+              </div>
               <p className="text-[11px] text-stone-400 mt-0.5">
-                Prostorový 3D model horského masivu s označením okolních vrcholů a živým přeletem po trase.
+                {t(
+                  'Prostorový 3D model horského masivu s označením okolních vrcholů a živým přeletem po trase.',
+                  'Interactive 3D mountain terrain model with peak markers and a live animated trail flyover.'
+                )}
               </p>
             </div>
 
@@ -210,9 +255,14 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
                 <Play className="w-3 h-3" />
                 <span>6 / 6 · 0:32 – 0:37</span>
               </div>
-              <div className="font-bold text-stone-100 mt-1">Výškový profil se sklonem</div>
+              <div className="font-bold text-stone-100 mt-1">
+                {t('Výškový profil se sklonem', 'Slope-Colored Elevation Profile')}
+              </div>
               <p className="text-[11px] text-stone-400 mt-0.5">
-                Barevné rozlišení sklonu podle obtížnosti: Rovina (&lt;5 %), Standard (5–10 %), Prudký (10–20 %), Extrém (&gt;20 %).
+                {t(
+                  'Barevné rozlišení sklonu podle obtížnosti: Rovina (<5 %), Standard (5–10 %), Prudký (10–20 %), Extrém (>20 %).',
+                  'Color-coded trail gradient by difficulty: Flat (<5%), Moderate (5–10%), Steep (10–20%), Extreme (>20%).'
+                )}
               </p>
             </div>
           </div>
@@ -222,7 +272,9 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <a
                 href={video16x9Url}
-                download="promo-horsky-zapisnik-16x9.mp4"
+                download={
+                  isEn ? 'promo-mountain-journal-16x9.mp4' : 'promo-horsky-zapisnik-16x9.mp4'
+                }
                 className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition-colors cursor-pointer ${
                   aspectFormat === '16:9'
                     ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
@@ -230,12 +282,14 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
                 }`}
               >
                 <Download className="w-4 h-4" />
-                <span>Stáhnout 16:9 (YouTube)</span>
+                <span>{t('Stáhnout 16:9 (YouTube)', 'Download 16:9 (YouTube)')}</span>
               </a>
 
               <a
                 href={video9x16Url}
-                download="promo-horsky-zapisnik-9x16.mp4"
+                download={
+                  isEn ? 'promo-mountain-journal-9x16.mp4' : 'promo-horsky-zapisnik-9x16.mp4'
+                }
                 className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition-colors cursor-pointer ${
                   aspectFormat === '9:16'
                     ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
@@ -243,7 +297,7 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
                 }`}
               >
                 <Download className="w-4 h-4" />
-                <span>Stáhnout 9:16 (Shorts / Reels)</span>
+                <span>{t('Stáhnout 9:16 (Shorts / Reels)', 'Download 9:16 (Shorts / Reels)')}</span>
               </a>
 
               <button
@@ -254,12 +308,12 @@ export const PromoVideoModal: React.FC<PromoVideoModalProps> = ({
                 {copiedLink ? (
                   <>
                     <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    <span>Propagační text zkopírován!</span>
+                    <span>{t('Propagační text zkopírován!', 'Promo text copied!')}</span>
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4 text-amber-400" />
-                    <span>Zkopírovat text k příspěvku</span>
+                    <span>{t('Zkopírovat text k příspěvku', 'Copy share post text')}</span>
                   </>
                 )}
               </button>

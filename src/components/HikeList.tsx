@@ -18,6 +18,7 @@ import { Hike, FilterState } from '../types';
 import { ActivityIcon, ACTIVITY_OPTIONS } from './ActivityBadge';
 import { parseSafeDate, getDisplayDateRange } from '../utils/dateUtils';
 import { getSegmentDistanceKm, getEffectiveHikeDistanceKm } from '../utils/gpxParser';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface HikeListProps {
   hikes: Hike[];
@@ -38,6 +39,7 @@ export const HikeList: React.FC<HikeListProps> = ({
   onShowOnMap,
   onShowAnalytics,
 }) => {
+  const { t, isEn } = useLanguage();
   const [searchQuery, setSearchQuery] = React.useState('');
 
   // Extract all distinct years and participants for filter dropdowns
@@ -143,16 +145,16 @@ export const HikeList: React.FC<HikeListProps> = ({
           <div className="flex items-center gap-2">
             <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
               <Compass className="w-5 h-5 text-emerald-600" />
-              <span>Historie výšlapů</span>
+              <span>{t('Historie výšlapů', 'Hike History')}</span>
             </h3>
             <span className="text-xs bg-stone-100 text-stone-600 font-bold px-2 py-0.5 rounded-full">
-              {filteredHikes.length} z {hikes.length}
+              {filteredHikes.length} {t('z', 'of')} {hikes.length}
             </span>
           </div>
 
           <div className="flex items-center gap-2 text-sm font-extrabold text-emerald-900 bg-emerald-50 px-3.5 py-1.5 rounded-xl border border-emerald-200 shadow-2xs self-start sm:self-auto">
             <Route className="w-4 h-4 text-emerald-600" />
-            <span>Součet: {filteredDistance.toFixed(1)} km</span>
+            <span>{t('Součet:', 'Total:')} {filteredDistance.toFixed(1)} km</span>
           </div>
         </div>
 
@@ -163,7 +165,7 @@ export const HikeList: React.FC<HikeListProps> = ({
             <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Hledat název, poznámku..."
+              placeholder={t('Hledat název, poznámku...', 'Search name, note...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-none text-xs text-stone-800"
@@ -177,10 +179,10 @@ export const HikeList: React.FC<HikeListProps> = ({
               onChange={(e) => onFilterChange({ year: e.target.value })}
               className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-none text-xs text-stone-800 font-medium"
             >
-              <option value="all">Všechny roky</option>
+              <option value="all">{t('Všechny roky', 'All years')}</option>
               {availableYears.map((y) => (
                 <option key={y} value={y.toString()}>
-                  Rok {y}
+                  {t(`Rok ${y}`, `Year ${y}`)}
                 </option>
               ))}
             </select>
@@ -193,19 +195,19 @@ export const HikeList: React.FC<HikeListProps> = ({
               onChange={(e) => onFilterChange({ month: e.target.value })}
               className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-none text-xs text-stone-800 font-medium"
             >
-              <option value="all">Všechny měsíce</option>
-              <option value="1">Leden</option>
-              <option value="2">Únor</option>
-              <option value="3">Březen</option>
-              <option value="4">Duben</option>
-              <option value="5">Květen</option>
-              <option value="6">Červen</option>
-              <option value="7">Červenec</option>
-              <option value="8">Srpen</option>
-              <option value="9">Září</option>
-              <option value="10">Říjen</option>
-              <option value="11">Listopad</option>
-              <option value="12">Prosinec</option>
+              <option value="all">{t('Všechny měsíce', 'All months')}</option>
+              <option value="1">{t('Leden', 'January')}</option>
+              <option value="2">{t('Únor', 'February')}</option>
+              <option value="3">{t('Březen', 'March')}</option>
+              <option value="4">{t('Duben', 'April')}</option>
+              <option value="5">{t('Květen', 'May')}</option>
+              <option value="6">{t('Červen', 'June')}</option>
+              <option value="7">{t('Červenec', 'July')}</option>
+              <option value="8">{t('Srpen', 'August')}</option>
+              <option value="9">{t('Září', 'September')}</option>
+              <option value="10">{t('Říjen', 'October')}</option>
+              <option value="11">{t('Listopad', 'November')}</option>
+              <option value="12">{t('Prosinec', 'December')}</option>
             </select>
           </div>
 
@@ -216,7 +218,7 @@ export const HikeList: React.FC<HikeListProps> = ({
               onChange={(e) => onFilterChange({ participant: e.target.value })}
               className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-none text-xs text-stone-800 font-medium"
             >
-              <option value="all">Všichni účastníci</option>
+              <option value="all">{t('Všichni účastníci', 'All participants')}</option>
               {availableParticipants.map((p) => (
                 <option key={p} value={p}>
                   {p}
@@ -232,10 +234,10 @@ export const HikeList: React.FC<HikeListProps> = ({
               onChange={(e) => onFilterChange({ activity: e.target.value })}
               className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:ring-1 focus:ring-emerald-500 outline-none text-xs text-stone-800 font-medium"
             >
-              <option value="all">Všechny aktivity</option>
+              <option value="all">{t('Všechny aktivity', 'All activities')}</option>
               {ACTIVITY_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
-                  {opt.label}
+                  {isEn ? opt.labelEn : opt.label}
                 </option>
               ))}
             </select>
@@ -247,9 +249,9 @@ export const HikeList: React.FC<HikeListProps> = ({
       {filteredHikes.length === 0 ? (
         <div className="bg-white rounded-2xl p-10 border border-stone-200 border-dashed text-center">
           <Filter className="w-10 h-10 text-stone-300 mx-auto mb-3" />
-          <h4 className="text-stone-700 font-bold text-sm">Nenalezeny žádné výšlapy</h4>
+          <h4 className="text-stone-700 font-bold text-sm">{t('Nenalezeny žádné výšlapy', 'No hikes found')}</h4>
           <p className="text-stone-500 text-xs mt-1">
-            Zkuste upravit filtry nebo vyhledávání výše.
+            {t('Zkuste upravit filtry nebo vyhledávání výše.', 'Try adjusting the filters or search query above.')}
           </p>
         </div>
       ) : (
@@ -271,13 +273,13 @@ export const HikeList: React.FC<HikeListProps> = ({
                       <h4
                         onClick={() => onEdit(hike)}
                         className="text-base sm:text-lg font-bold text-stone-900 hover:text-emerald-700 cursor-pointer transition-colors"
-                        title="Klikněte pro úpravu výšlapu"
+                        title={t('Klikněte pro úpravu výšlapu', 'Click to edit hike')}
                       >
                         {hike.name}
                       </h4>
                       {isMultiDay && (
                         <span className="text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-200">
-                          Vícedenní
+                          {t('Vícedenní', 'Multi-day')}
                         </span>
                       )}
                     </div>
@@ -286,7 +288,7 @@ export const HikeList: React.FC<HikeListProps> = ({
                       <span className="flex items-center gap-1 font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-100">
                         <Route className="w-3.5 h-3.5 text-emerald-600" />
                         <span>
-                          {routes.length > 1 ? 'Celkem: ' : ''}
+                          {routes.length > 1 ? t('Celkem: ', 'Total: ') : ''}
                           {!isNaN(distNum) ? distNum.toFixed(1) : hike.distance} km
                         </span>
                       </span>
@@ -310,25 +312,25 @@ export const HikeList: React.FC<HikeListProps> = ({
                     <button
                       onClick={() => onShowOnMap(hike.id)}
                       className="inline-flex items-center gap-1 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-xl transition-all shadow-2xs hover:scale-102"
-                      title="Zobrazit a zvýraznit na interaktivní mapě"
+                      title={t('Zobrazit a zvýraznit na interaktivní mapě', 'Show and highlight on the interactive map')}
                     >
                       <MapPin className="w-3.5 h-3.5" />
-                      <span>Mapa</span>
+                      <span>{t('Mapa', 'Map')}</span>
                     </button>
 
                     <button
                       onClick={() => onShowAnalytics(hike.id)}
                       className="inline-flex items-center gap-1 text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 px-2.5 py-1.5 rounded-xl transition-colors border border-stone-200"
-                      title="Zobrazit statistiky této trasy"
+                      title={t('Zobrazit statistiky této trasy', 'View route statistics')}
                     >
                       <BarChart2 className="w-3.5 h-3.5 text-indigo-600" />
-                      <span className="hidden sm:inline">Statistiky</span>
+                      <span className="hidden sm:inline">{t('Statistiky', 'Stats')}</span>
                     </button>
 
                     <button
                       onClick={() => onEdit(hike)}
                       className="p-1.5 text-stone-400 hover:text-stone-700 rounded-lg hover:bg-stone-100 transition-colors"
-                      title="Upravit záznam"
+                      title={t('Upravit záznam', 'Edit entry')}
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
@@ -336,7 +338,7 @@ export const HikeList: React.FC<HikeListProps> = ({
                     <button
                       onClick={() => onDelete(hike.id)}
                       className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
-                      title="Smazat záznam"
+                      title={t('Smazat záznam', 'Delete entry')}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -347,7 +349,7 @@ export const HikeList: React.FC<HikeListProps> = ({
                 {routes.length > 0 && (
                   <div className="space-y-1.5 pt-2 border-t border-stone-100">
                     <div className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">
-                      Úseky trasy ({routes.length})
+                      {t('Úseky trasy', 'Route legs')} ({routes.length})
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {routes.map((r, idx) => {
@@ -363,7 +365,12 @@ export const HikeList: React.FC<HikeListProps> = ({
                             className="bg-stone-50 border border-stone-200 px-2.5 py-1 rounded-lg flex items-center gap-2 text-xs"
                           >
                             <span className="font-semibold text-stone-600 text-[11px] flex items-center gap-1.5">
-                              <span>{routes.length > 1 ? `Úsek ${idx + 1}` : 'Trasa'}:</span>
+                              <span>
+                                {routes.length > 1
+                                  ? t(`Úsek ${idx + 1}`, `Leg ${idx + 1}`)
+                                  : t('Trasa', 'Route')}
+                                :
+                              </span>
                               {segDist !== null && (
                                 <span className="font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/80 text-[10px]">
                                   {segDist.toFixed(1)} km
@@ -379,7 +386,7 @@ export const HikeList: React.FC<HikeListProps> = ({
                                 className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-100/60 px-1.5 py-0.5 rounded text-[11px] transition-colors"
                               >
                                 <MapPin className="w-3 h-3" />
-                                <span>Mapa</span>
+                                <span>{t('Mapa', 'Map')}</span>
                               </a>
                             )}
 
@@ -391,7 +398,7 @@ export const HikeList: React.FC<HikeListProps> = ({
                                 className="inline-flex items-center gap-1 font-semibold text-amber-700 hover:text-amber-900 bg-amber-100/60 px-1.5 py-0.5 rounded text-[11px] transition-colors"
                               >
                                 <Camera className="w-3 h-3" />
-                                <span>Fotky</span>
+                                <span>{t('Fotky', 'Photos')}</span>
                               </a>
                             )}
 
@@ -410,11 +417,11 @@ export const HikeList: React.FC<HikeListProps> = ({
                             {r.gpxData ? (
                               <a
                                 href={`data:application/gpx+xml;charset=utf-8,${encodeURIComponent(r.gpxData)}`}
-                                download={`${(hike.name + (routes.length > 1 ? `_usek_${idx + 1}` : ''))
+                                download={`${(hike.name + (routes.length > 1 ? `_${isEn ? 'leg' : 'usek'}_${idx + 1}` : ''))
                                   .replace(/[^a-z0-9]/gi, '_')
                                   .toLowerCase()}.gpx`}
                                 className="inline-flex items-center gap-1 font-semibold text-sky-700 hover:text-sky-900 bg-sky-100/60 hover:bg-sky-200/70 px-1.5 py-0.5 rounded text-[11px] transition-colors"
-                                title="Stáhnout GPX soubor"
+                                title={t('Stáhnout GPX soubor', 'Download GPX file')}
                               >
                                 <Download className="w-3 h-3" />
                                 <span>GPX</span>
@@ -422,7 +429,7 @@ export const HikeList: React.FC<HikeListProps> = ({
                             ) : hasGpx ? (
                               <span
                                 className="inline-flex items-center gap-1 font-semibold text-sky-700 bg-sky-100/60 px-1.5 py-0.5 rounded text-[11px]"
-                                title="Trasa má k dispozici souřadnice / výškový profil"
+                                title={t('Trasa má k dispozici souřadnice / výškový profil', 'Route has coordinates / elevation profile available')}
                               >
                                 <Download className="w-3 h-3" />
                                 <span>GPX</span>

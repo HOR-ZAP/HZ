@@ -25,6 +25,7 @@ import {
   enrichHikesForMilestones,
   evaluateMilestonesFromEnriched,
 } from '../utils/milestonesUtils';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface PrintReportViewProps {
   hikes: Hike[];
@@ -41,6 +42,7 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
   onBack,
   onNotify,
 }) => {
+  const { lang, isEn, t, brandName, brandFullName, logoBannerUrl } = useLanguage();
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   // Extract available years and participants for filter bar
@@ -145,7 +147,7 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
       unmatchedCompletedMilestones: unmatched,
       uncompletedMilestones: uncompleted,
     };
-  }, [filteredTrips]);
+  }, [filteredTrips, lang]);
 
   // Pre-generate thumbnails for filtered trips
   const renderedItems = useMemo(() => {
@@ -196,7 +198,10 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
 
   const handleSavePdf = () => {
     if (filteredTrips.length === 0 && evaluatedMilestones.length === 0) {
-      onNotify?.('Žádné trasy neodpovídají zvoleným filtrům.', 'warning');
+      onNotify?.(
+        t('Žádné trasy neodpovídají zvoleným filtrům.', 'No trails match the selected filters.'),
+        'warning'
+      );
       return;
     }
     setIsGeneratingPdf(true);
@@ -204,16 +209,25 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
       try {
         exportFilteredHikesToPdf(filteredTrips, filterState, {
           autoPrint: false,
-          filename: `horsky-zapisnik-sestava-${new Date().toISOString().slice(0, 10)}.pdf`,
+          filename: `${
+            isEn ? 'mountain-journal-report' : 'horsky-zapisnik-sestava'
+          }-${new Date().toISOString().slice(0, 10)}.pdf`,
           milestones: evaluatedMilestones,
+          lang,
         });
         onNotify?.(
-          `PDF sestava (${filteredTrips.length} tras + milníky) byla uložena.`,
+          t(
+            `PDF sestava (${filteredTrips.length} tras + milníky) byla uložena.`,
+            `PDF report (${filteredTrips.length} trails + milestones) saved.`
+          ),
           'success'
         );
       } catch (err) {
         console.error('PDF export error:', err);
-        onNotify?.('Chyba při generování PDF souboru.', 'error');
+        onNotify?.(
+          t('Chyba při generování PDF souboru.', 'Failed to generate PDF file.'),
+          'error'
+        );
       } finally {
         setIsGeneratingPdf(false);
       }
@@ -222,7 +236,10 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
 
   const handlePrint = () => {
     if (filteredTrips.length === 0 && evaluatedMilestones.length === 0) {
-      onNotify?.('Žádné trasy neodpovídají zvoleným filtrům.', 'warning');
+      onNotify?.(
+        t('Žádné trasy neodpovídají zvoleným filtrům.', 'No trails match the selected filters.'),
+        'warning'
+      );
       return;
     }
     const t0 = Date.now();
@@ -241,11 +258,17 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
         try {
           exportFilteredHikesToPdf(filteredTrips, filterState, {
             autoPrint: true,
-            filename: `horsky-zapisnik-tisk-${new Date().toISOString().slice(0, 10)}.pdf`,
+            filename: `${
+              isEn ? 'mountain-journal-print' : 'horsky-zapisnik-tisk'
+            }-${new Date().toISOString().slice(0, 10)}.pdf`,
             milestones: evaluatedMilestones,
+            lang,
           });
           onNotify?.(
-            'Přímý tisk je v náhledovém okně omezen – byl stažen PDF dokument připravený k tisku.',
+            t(
+              'Přímý tisk je v náhledovém okně omezen – byl stažen PDF dokument připravený k tisku.',
+              'Direct printing is restricted in preview – a print-ready PDF document was downloaded.'
+            ),
             'success'
           );
         } finally {
@@ -270,7 +293,7 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-500 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-2xs">
             <Trophy className="w-3.5 h-3.5" />
-            Splněný milník
+            {t('Splněný milník', 'Completed Milestone')}
           </span>
           <span className="text-xs font-bold text-amber-900">
             {milestone.currentLabel}
@@ -279,7 +302,7 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
         {milestone.completedDate && (
           <span className="text-xs font-bold text-amber-800 flex items-center gap-1">
             <Calendar className="w-3.5 h-3.5 text-amber-600" />
-            Splněno: {milestone.completedDate}
+            {t('Splněno:', 'Completed:')} {milestone.completedDate}
           </span>
         )}
       </div>
@@ -297,12 +320,12 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
           </p>
           {milestone.completedTripName && (
             <p className="text-xs font-bold text-emerald-800">
-              Pokořeno na trase: {milestone.completedTripName}
+              {t('Pokořeno na trase:', 'Unlocked on trail:')} {milestone.completedTripName}
             </p>
           )}
           {milestone.humor && (
             <p className="text-xs italic text-amber-900/90 pt-1">
-              „{milestone.humor}“
+              {isEn ? `“${milestone.humor}”` : `„${milestone.humor}“`}
             </p>
           )}
         </div>
@@ -320,13 +343,21 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
             className="flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-xl font-bold text-xs transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Zpět na mapu</span>
+            <span>{t('Zpět na mapu', 'Back to Map')}</span>
           </button>
 
           <div className="text-center hidden md:block">
-            <div className="font-extrabold text-sm">Horský zápisník – Tisková sestava a PDF</div>
+            <div className="font-extrabold text-sm">
+              {t(
+                `${brandName} – Tisková sestava a PDF`,
+                `${brandName} – Print Report & PDF`
+              )}
+            </div>
             <div className="text-[11px] text-emerald-100">
-              Chronologicky od nejstarší • {filteredTrips.length} výšlapů ({totalKm.toFixed(1)} km) • Splněno {completedMilestonesCount}/{evaluatedMilestones.length} milníků
+              {t(
+                `Chronologicky od nejstarší • ${filteredTrips.length} výšlapů (${totalKm.toFixed(1)} km) • Splněno ${completedMilestonesCount}/${evaluatedMilestones.length} milníků`,
+                `Oldest to newest • ${filteredTrips.length} hikes (${totalKm.toFixed(1)} km) • ${completedMilestonesCount}/${evaluatedMilestones.length} milestones completed`
+              )}
             </div>
           </div>
 
@@ -337,7 +368,11 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
               className="flex items-center gap-2 bg-white hover:bg-emerald-50 disabled:opacity-60 text-emerald-800 px-4 py-2 rounded-xl font-extrabold text-xs shadow-md transition-all cursor-pointer"
             >
               <Download className="w-4 h-4 text-emerald-600" />
-              <span>{isGeneratingPdf ? 'Generuji PDF...' : 'Uložit do PDF'}</span>
+              <span>
+                {isGeneratingPdf
+                  ? t('Generuji PDF...', 'Generating PDF...')
+                  : t('Uložit do PDF', 'Save as PDF')}
+              </span>
             </button>
 
             <button
@@ -346,7 +381,7 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
               className="flex items-center gap-2 bg-emerald-900/60 hover:bg-emerald-900/80 disabled:opacity-60 text-white border border-emerald-400/40 px-4 py-2 rounded-xl font-extrabold text-xs shadow-md transition-all cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              <span>Vytisknout</span>
+              <span>{t('Vytisknout', 'Print')}</span>
             </button>
           </div>
         </div>
@@ -356,18 +391,18 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
           <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 text-emerald-100 font-semibold">
               <Filter className="w-3.5 h-3.5 text-emerald-300" />
-              <span>Filtry sestavy (podle Mapy a tras):</span>
+              <span>{t('Filtry sestavy (podle Mapy a tras):', 'Report filters (synced with Map & Trails):')}</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="flex items-center gap-1.5">
-                <label className="text-[11px] text-emerald-200 font-medium">Rok:</label>
+                <label className="text-[11px] text-emerald-200 font-medium">{t('Rok:', 'Year:')}</label>
                 <select
                   value={filterState.year}
                   onChange={(e) => onFilterChange({ year: e.target.value })}
                   className="bg-emerald-950/60 border border-emerald-500/40 text-white rounded-lg px-2.5 py-1 text-xs font-semibold outline-none"
                 >
-                  <option value="all">Všechny</option>
+                  <option value="all">{t('Všechny', 'All')}</option>
                   {availableYears.map((y) => (
                     <option key={y} value={y.toString()}>
                       {y}
@@ -377,36 +412,36 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5">
-                <label className="text-[11px] text-emerald-200 font-medium">Měsíc:</label>
+                <label className="text-[11px] text-emerald-200 font-medium">{t('Měsíc:', 'Month:')}</label>
                 <select
                   value={filterState.month}
                   onChange={(e) => onFilterChange({ month: e.target.value })}
                   className="bg-emerald-950/60 border border-emerald-500/40 text-white rounded-lg px-2.5 py-1 text-xs font-semibold outline-none"
                 >
-                  <option value="all">Všechny</option>
-                  <option value="1">Leden</option>
-                  <option value="2">Únor</option>
-                  <option value="3">Březen</option>
-                  <option value="4">Duben</option>
-                  <option value="5">Květen</option>
-                  <option value="6">Červen</option>
-                  <option value="7">Červenec</option>
-                  <option value="8">Srpen</option>
-                  <option value="9">Září</option>
-                  <option value="10">Říjen</option>
-                  <option value="11">Listopad</option>
-                  <option value="12">Prosinec</option>
+                  <option value="all">{t('Všechny', 'All')}</option>
+                  <option value="1">{t('Leden', 'January')}</option>
+                  <option value="2">{t('Únor', 'February')}</option>
+                  <option value="3">{t('Březen', 'March')}</option>
+                  <option value="4">{t('Duben', 'April')}</option>
+                  <option value="5">{t('Květen', 'May')}</option>
+                  <option value="6">{t('Červen', 'June')}</option>
+                  <option value="7">{t('Červenec', 'July')}</option>
+                  <option value="8">{t('Srpen', 'August')}</option>
+                  <option value="9">{t('Září', 'September')}</option>
+                  <option value="10">{t('Říjen', 'October')}</option>
+                  <option value="11">{t('Listopad', 'November')}</option>
+                  <option value="12">{t('Prosinec', 'December')}</option>
                 </select>
               </div>
 
               <div className="flex items-center gap-1.5">
-                <label className="text-[11px] text-emerald-200 font-medium">Účastník:</label>
+                <label className="text-[11px] text-emerald-200 font-medium">{t('Účastník:', 'Participant:')}</label>
                 <select
                   value={filterState.participant}
                   onChange={(e) => onFilterChange({ participant: e.target.value })}
                   className="bg-emerald-950/60 border border-emerald-500/40 text-white rounded-lg px-2.5 py-1 text-xs font-semibold outline-none"
                 >
-                  <option value="all">Všichni</option>
+                  <option value="all">{t('Všichni', 'All')}</option>
                   {availableParticipants.map((p) => (
                     <option key={p} value={p}>
                       {p}
@@ -416,16 +451,16 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5">
-                <label className="text-[11px] text-emerald-200 font-medium">Aktivita:</label>
+                <label className="text-[11px] text-emerald-200 font-medium">{t('Aktivita:', 'Activity:')}</label>
                 <select
                   value={filterState.activity || 'all'}
                   onChange={(e) => onFilterChange({ activity: e.target.value })}
                   className="bg-emerald-950/60 border border-emerald-500/40 text-white rounded-lg px-2.5 py-1 text-xs font-semibold outline-none"
                 >
-                  <option value="all">Všechny</option>
+                  <option value="all">{t('Všechny', 'All')}</option>
                   {ACTIVITY_OPTIONS.map((opt) => (
                     <option key={opt.id} value={opt.id}>
-                      {opt.label}
+                      {isEn ? opt.labelEn : opt.label}
                     </option>
                   ))}
                 </select>
@@ -437,10 +472,10 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
                     onFilterChange({ year: 'all', month: 'all', participant: 'all', activity: 'all' })
                   }
                   className="flex items-center gap-1 bg-white/15 hover:bg-white/25 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer"
-                  title="Zrušit všechny filtry"
+                  title={t('Zrušit všechny filtry', 'Reset all filters')}
                 >
                   <RotateCcw className="w-3 h-3" />
-                  <span>Všechny trasy</span>
+                  <span>{t('Všechny trasy', 'All trails')}</span>
                 </button>
               )}
             </div>
@@ -454,27 +489,29 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
         <div className="text-center space-y-1.5 border-b border-slate-200 pb-5">
           <div className="w-24 h-24 mx-auto rounded-full overflow-hidden flex items-center justify-center mb-2">
             <img
-              src={`${import.meta.env.BASE_URL}assets/aistudio/Gemini_Generated_Image_sdhf1zsdhf1zsdhf_fd6937b9.jpg`}
-              alt="Horský zápisník logo"
+              src={logoBannerUrl}
+              alt={`${brandName} logo`}
               className="w-full h-full object-cover scale-[1.08] mix-blend-multiply"
             />
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Horský zápisník & Archív tras
+            {brandFullName}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 font-semibold">
-            Chronologický přehled výšlapů (od nejstaršího) a milníků • Celkem {filteredTrips.length} tras (
-            {totalKm.toFixed(1)} km) • Splněno {completedMilestonesCount}/{evaluatedMilestones.length} milníků
+            {t(
+              `Chronologický přehled výšlapů (od nejstaršího) a milníků • Celkem ${filteredTrips.length} tras (${totalKm.toFixed(1)} km) • Splněno ${completedMilestonesCount}/${evaluatedMilestones.length} milníků`,
+              `Chronological overview of hikes (oldest to newest) & milestones • ${filteredTrips.length} trails (${totalKm.toFixed(1)} km) • ${completedMilestonesCount}/${evaluatedMilestones.length} milestones completed`
+            )}
           </p>
           <p className="text-xs text-slate-500 font-medium">
-            {formatFilterSummary(filterState)}
+            {formatFilterSummary(filterState, lang)}
           </p>
         </div>
 
         {/* Chronological list of hike cards + interleaved completed milestones */}
         {renderedItems.length === 0 ? (
           <div className="text-center py-12 bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-slate-500 text-sm">
-            Žádné trasy neodpovídají zvoleným filtrům.
+            {t('Žádné trasy neodpovídají zvoleným filtrům.', 'No trails match the selected filters.')}
           </div>
         ) : (
           <div className="space-y-5">
@@ -495,12 +532,12 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
                   <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
                     <span className="flex items-center gap-1 font-semibold text-emerald-800">
                       <Route className="w-3.5 h-3.5 text-emerald-600" />
-                      Vzdálenost: {hike.distance} km
+                      {t('Vzdálenost:', 'Distance:')} {hike.distance} km
                     </span>
                     {hike.participants && (
                       <span className="flex items-center gap-1">
                         <Users className="w-3.5 h-3.5 text-stone-400" />
-                        Účastníci: {hike.participants}
+                        {t('Účastníci:', 'Participants:')} {hike.participants}
                       </span>
                     )}
                   </div>
@@ -510,17 +547,17 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
                     {/* Shape preview */}
                     <div className="bg-slate-50 rounded-xl p-3 border border-slate-100 text-center">
                       <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-                        Tvar trasy
+                        {t('Tvar trasy', 'Route shape')}
                       </div>
                       {shapeImg ? (
                         <img
                           src={shapeImg}
-                          alt="Tvar trasy"
+                          alt={t('Tvar trasy', 'Route shape')}
                           className="max-h-28 mx-auto rounded-lg object-contain"
                         />
                       ) : (
                         <div className="h-24 flex items-center justify-center text-xs text-slate-400 italic">
-                          Bez mapových bodů
+                          {t('Bez mapových bodů', 'No map points')}
                         </div>
                       )}
                     </div>
@@ -528,17 +565,17 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
                     {/* Elevation profile preview */}
                     <div className="bg-slate-50 rounded-xl p-3 border border-slate-100 text-center">
                       <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-                        Výškový profil
+                        {t('Výškový profil', 'Elevation profile')}
                       </div>
                       {profileImg ? (
                         <img
                           src={profileImg}
-                          alt="Výškový profil"
+                          alt={t('Výškový profil', 'Elevation profile')}
                           className="max-h-28 mx-auto rounded-lg object-contain"
                         />
                       ) : (
                         <div className="h-24 flex items-center justify-center text-xs text-slate-400 italic">
-                          Bez výškových dat
+                          {t('Bez výškových dat', 'No elevation data')}
                         </div>
                       )}
                     </div>
@@ -570,10 +607,13 @@ export const PrintReportView: React.FC<PrintReportViewProps> = ({
                 <Target className="w-5 h-5 text-slate-600" />
                 <div>
                   <h2 className="text-base sm:text-lg font-extrabold text-slate-800">
-                    Nesplněné milníky ({uncompletedMilestones.length})
+                    {t('Nesplněné milníky', 'Upcoming milestones')} ({uncompletedMilestones.length})
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Milníky, které na své pokoření teprve čekají
+                    {t(
+                      'Milníky, které na své pokoření teprve čekají',
+                      'Milestones waiting to be unlocked'
+                    )}
                   </p>
                 </div>
               </div>

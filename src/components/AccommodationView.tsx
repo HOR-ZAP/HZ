@@ -55,6 +55,8 @@ import {
   buildGooglePlaceSearchUrl,
   buildOsmPlaceUrl,
   geocodeLocation,
+  getCategoryLabel,
+  getCategoryShortLabel,
   getNextDayIso,
   searchAccommodations,
   searchGastroPlaces,
@@ -62,6 +64,7 @@ import {
 } from '../services/accommodationSearch';
 import { createCustomMapaTileLayer } from '../utils/customMapLayer';
 import { MapSettingsControl } from './MapSettingsControl';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface AccommodationViewProps {
   hikes: Hike[];
@@ -87,10 +90,17 @@ function getTomorrowIso(): string {
   return d.toISOString().slice(0, 10);
 }
 
-function formatDateCz(iso: string): string {
+function formatDateLocale(iso: string, isEn: boolean): string {
   const parts = iso.split('-');
   if (parts.length !== 3) return iso;
-  return `${parseInt(parts[2], 10)}. ${parseInt(parts[1], 10)}. ${parts[0]}`;
+  const d = parseInt(parts[2], 10);
+  const m = parseInt(parts[1], 10);
+  const y = parseInt(parts[0], 10);
+  if (isEn) {
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  }
+  return `${d}. ${m}. ${y}`;
 }
 
 function extractHikeCoords(hike: Hike): Coordinate[] {
@@ -169,6 +179,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
   plannedRoutes,
   onNotify,
 }) => {
+  const { lang, isEn, t } = useLanguage();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup>(L.layerGroup());
@@ -187,7 +198,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
 
   // Shared Search & Area State
   const [searchInput, setSearchInput] = useState('');
-  const [areaLabel, setAreaLabel] = useState('Celá ČR');
+  const [areaLabel, setAreaLabel] = useState(() => (isEn ? 'All Czechia' : 'Celá ČR'));
   const [searchCenter, setSearchCenter] = useState<{ lat: number; lon: number }>(
     CZECH_REPUBLIC_CENTER
   );
@@ -241,7 +252,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
         items.push({
           key: `planned:${r.id}`,
           label: `${r.name} (${r.distance} km)`,
-          group: 'Plánované trasy',
+          group: t('Plánované trasy', 'Planned routes'),
           coords: c,
         });
       }
@@ -252,13 +263,13 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
         items.push({
           key: `hike:${h.id}`,
           label: `${h.name} (${h.distance} km)`,
-          group: 'Zapsané výšlapy',
+          group: t('Zapsané výšlapy', 'Logged hikes'),
           coords: c,
         });
       }
     }
     return items;
-  }, [plannedRoutes, hikes]);
+  }, [plannedRoutes, hikes, t]);
 
   const clearTimers = useCallback(() => {
     if (debounceTimerRef.current) {
@@ -282,15 +293,23 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
       }
       setIsLoading(false);
       if (reason === 'user') {
-        setCancelledMsg('Vyhledávání bylo ručně zastaveno. Můžete upravit oblast nebo hledání spustit znovu.');
+        setCancelledMsg(
+          t(
+            'Vyhledávání bylo ručně zastaveno. Můžete upravit oblast nebo hledání spustit znovu.',
+            'Search was stopped manually. You can adjust the area or start searching again.'
+          )
+        );
       } else {
         setCancelledMsg(null);
         setErrorMsg(
-          'Vyhledávání trvalo příliš dlouho a bylo automaticky ukončeno, aby aplikace nezamrzla. Zkuste prosím přiblížit mapu nebo akci zopakovat.'
+          t(
+            'Vyhledávání trvalo příliš dlouho a bylo automaticky ukončeno, aby aplikace nezamrzla. Zkuste prosím přiblížit mapu nebo akci zopakovat.',
+            'Search took too long and was stopped automatically to keep the app responsive. Try zooming in or retrying.'
+          )
         );
       }
     },
-    [clearTimers]
+    [clearTimers, t]
   );
 
   const beginAbortableRequest = useCallback((): AbortController => {
@@ -415,11 +434,17 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
         if ((err as Error)?.name === 'AbortError') {
           if (abortReasonRef.current === 'user') {
             setCancelledMsg(
-              'Vyhledávání bylo ručně zastaveno. Můžete upravit oblast nebo hledání spustit znovu.'
+              t(
+                'Vyhledávání bylo ručně zastaveno. Můžete upravit oblast nebo hledání spustit znovu.',
+                'Search was stopped manually. You can adjust the area or start searching again.'
+              )
             );
           } else if (abortReasonRef.current === 'timeout') {
             setErrorMsg(
-              'Vyhledávání trvalo příliš dlouho a bylo automaticky ukončeno, aby aplikace nezamrzla. Zkuste prosím přiblížit mapu nebo akci zopakovat.'
+              t(
+                'Vyhledávání trvalo příliš dlouho a bylo automaticky ukončeno, aby aplikace nezamrzla. Zkuste prosím přiblížit mapu nebo akci zopakovat.',
+                'Search took too long and was stopped automatically to keep the app responsive. Try zooming in or retrying.'
+              )
             );
           }
           return;
@@ -427,7 +452,10 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
         const msg =
           err instanceof Error
             ? err.message
-            : 'Nepodařilo se načíst body zájmu. Zkuste to prosím znovu.';
+            : t(
+                'Nepodařilo se načíst body zájmu. Zkuste to prosím znovu.',
+                'Failed to load points of interest. Please try again.'
+              );
         if (targetSubSection === 'accommodation') setAccPlaces([]);
         else if (targetSubSection === 'gastro') setGastroPlaces([]);
         else setParkingPlaces([]);
@@ -445,8 +473,26 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
         }
       }
     },
-    [beginAbortableRequest]
+    [beginAbortableRequest, t]
   );
+
+  // Sync default area label & refresh active search labels when language changes
+  const prevLangRef = useRef(lang);
+  useEffect(() => {
+    if (prevLangRef.current === lang) return;
+    prevLangRef.current = lang;
+    setAreaLabel((prev) => {
+      if (prev === 'Celá ČR' || prev === 'All Czechia') return t('Celá ČR', 'All Czechia');
+      if (prev === 'Aktuální výřez mapy' || prev === 'Current map view') return t('Aktuální výřez mapy', 'Current map view');
+      if (prev === 'Moje poloha' || prev === 'My location') return t('Moje poloha', 'My location');
+      if (prev.startsWith('Okolí trasy: ')) return `${t('Okolí trasy:', 'Along route:')} ${prev.slice('Okolí trasy: '.length)}`;
+      if (prev.startsWith('Along route: ')) return `${t('Okolí trasy:', 'Along route:')} ${prev.slice('Along route: '.length)}`;
+      return prev;
+    });
+    if (hasSearched && lastSearchParams) {
+      void executeSearch({ ...lastSearchParams, fitBounds: false });
+    }
+  }, [lang, hasSearched, lastSearchParams, executeSearch, t]);
 
   // Switch subsection handler: if user has already searched an area/route, immediately fetch the new subsection for that same area
   const handleSwitchSubSection = (next: PoiSubSection) => {
@@ -479,7 +525,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
     setIsLoading(false);
     setHasSearched(false);
     setSearchInput('');
-    setAreaLabel('Celá ČR');
+    setAreaLabel(t('Celá ČR', 'All Czechia'));
     setSearchCenter(CZECH_REPUBLIC_CENTER);
     setLastSearchParams(null);
     setGeocodeCandidates([]);
@@ -504,7 +550,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
       mapInstanceRef.current.fitBounds(CZECH_REPUBLIC_BOUNDS, { padding: [16, 16], animate: true });
       setTimeout(() => setMapMoved(false), 380);
     }
-  }, [clearTimers]);
+  }, [clearTimers, t]);
 
   // Initialize Leaflet map
   useEffect(() => {
@@ -746,12 +792,13 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
           : '0 2px 6px rgba(15, 23, 42, 0.28)';
 
         const badgeHtml = isConfirmedPet
-          ? `<span title="Ubytování se psem potvrzeno" style="position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:9999px;background:#16a34a;border:2px solid #ffffff;box-shadow:0 1px 2px rgba(0,0,0,0.3);"></span>`
+          ? `<span title="${escapeHtml(t('Ubytování se psem potvrzeno', 'Dog-friendly stay confirmed'))}" style="position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:9999px;background:#16a34a;border:2px solid #ffffff;box-shadow:0 1px 2px rgba(0,0,0,0.3);"></span>`
           : '';
 
+        const shortLabel = getCategoryShortLabel(meta, lang);
         const iconHtml = `
           <div style="position:relative;width:${size}px;height:${size}px;border-radius:9999px;background:${meta.color};border:2.5px solid ${borderColor};box-shadow:${ringShadow};display:flex;align-items:center;justify-content:center;color:#ffffff;font-family:Inter,sans-serif;font-weight:700;font-size:${isSelected ? 12 : 10}px;cursor:pointer;transition:transform 0.15s ease;">
-            ${escapeHtml(meta.shortLabel.slice(0, 1))}
+            ${escapeHtml(shortLabel.slice(0, 1))}
             ${badgeHtml}
           </div>
         `;
@@ -769,7 +816,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
         marker.bindTooltip(
           `<div style="font-family:Inter,sans-serif;font-size:12px;">
             <strong>${escapeHtml(place.name)}</strong><br/>
-            <span style="color:#475569;">${escapeHtml(meta.shortLabel)} · ${place.distanceKm.toFixed(1)} km</span>
+            <span style="color:#475569;">${escapeHtml(shortLabel)} · ${place.distanceKm.toFixed(1)} km</span>
           </div>`,
           { direction: 'top', offset: [0, -10] }
         );
@@ -794,12 +841,13 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
           : '0 2px 6px rgba(15, 23, 42, 0.28)';
 
         const badgeHtml = hasGarden
-          ? `<span title="Venkovní zahrádka / posezení" style="position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:9999px;background:#16a34a;border:2px solid #ffffff;box-shadow:0 1px 2px rgba(0,0,0,0.3);"></span>`
+          ? `<span title="${escapeHtml(t('Venkovní zahrádka / posezení', 'Outdoor patio / seating'))}" style="position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:9999px;background:#16a34a;border:2px solid #ffffff;box-shadow:0 1px 2px rgba(0,0,0,0.3);"></span>`
           : '';
 
+        const shortLabel = getCategoryShortLabel(meta, lang);
         const iconHtml = `
           <div style="position:relative;width:${size}px;height:${size}px;border-radius:9999px;background:${meta.color};border:2.5px solid ${borderColor};box-shadow:${ringShadow};display:flex;align-items:center;justify-content:center;color:#ffffff;font-family:Inter,sans-serif;font-weight:700;font-size:${isSelected ? 12 : 10}px;cursor:pointer;transition:transform 0.15s ease;">
-            ${escapeHtml(meta.shortLabel.slice(0, 1))}
+            ${escapeHtml(shortLabel.slice(0, 1))}
             ${badgeHtml}
           </div>
         `;
@@ -817,7 +865,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
         marker.bindTooltip(
           `<div style="font-family:Inter,sans-serif;font-size:12px;">
             <strong>${escapeHtml(place.name)}</strong><br/>
-            <span style="color:#475569;">${escapeHtml(meta.shortLabel)}${place.cuisine ? ` · ${escapeHtml(place.cuisine)}` : ''} · ${place.distanceKm.toFixed(1)} km</span>
+            <span style="color:#475569;">${escapeHtml(shortLabel)}${place.cuisine ? ` · ${escapeHtml(place.cuisine)}` : ''} · ${place.distanceKm.toFixed(1)} km</span>
           </div>`,
           { direction: 'top', offset: [0, -10] }
         );
@@ -842,9 +890,10 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
           : '0 2px 6px rgba(15, 23, 42, 0.28)';
 
         const badgeHtml = isFree
-          ? `<span title="Parkování zdarma (OSM)" style="position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:9999px;background:#16a34a;border:2px solid #ffffff;box-shadow:0 1px 2px rgba(0,0,0,0.3);"></span>`
+          ? `<span title="${escapeHtml(t('Parkování zdarma (OSM)', 'Free parking (OSM)'))}" style="position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:9999px;background:#16a34a;border:2px solid #ffffff;box-shadow:0 1px 2px rgba(0,0,0,0.3);"></span>`
           : '';
 
+        const shortLabel = getCategoryShortLabel(meta, lang);
         const iconHtml = `
           <div style="position:relative;width:${size}px;height:${size}px;border-radius:7px;background:${meta.color};border:2.5px solid ${borderColor};box-shadow:${ringShadow};display:flex;align-items:center;justify-content:center;color:#ffffff;font-family:Inter,sans-serif;font-weight:800;font-size:${isSelected ? 13 : 11}px;cursor:pointer;transition:transform 0.15s ease;">
             P
@@ -865,7 +914,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
         marker.bindTooltip(
           `<div style="font-family:Inter,sans-serif;font-size:12px;">
             <strong>${escapeHtml(place.name)}</strong><br/>
-            <span style="color:#475569;">${escapeHtml(meta.shortLabel)}${place.capacity ? ` · ${escapeHtml(place.capacity)}` : ''} · ${place.distanceKm.toFixed(1)} km</span>
+            <span style="color:#475569;">${escapeHtml(shortLabel)}${place.capacity ? ` · ${escapeHtml(place.capacity)}` : ''} · ${place.distanceKm.toFixed(1)} km</span>
           </div>`,
           { direction: 'top', offset: [0, -10] }
         );
@@ -884,6 +933,8 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
     filteredGastroPlaces,
     filteredParkingPlaces,
     selectedPlaceId,
+    lang,
+    t,
   ]);
 
   const handleSelectCoordinates = (id: string, lat: number, lon: number) => {
@@ -917,7 +968,12 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
           clearTimers();
           if (searchAbortRef.current === controller) searchAbortRef.current = null;
           setIsLoading(false);
-          setErrorMsg(`Místo „${q}“ se nepodařilo najít. Zkuste jiný název pohoří nebo obce.`);
+          setErrorMsg(
+            t(
+              `Místo „${q}“ se nepodařilo najít. Zkuste jiný název pohoří nebo obce.`,
+              `Could not find "${q}". Try another mountain range or town name.`
+            )
+          );
           return;
         }
         setGeocodeCandidates(hits.slice(1, 5));
@@ -937,11 +993,17 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
         if ((err as Error)?.name === 'AbortError') {
           if (abortReasonRef.current === 'user') {
             setCancelledMsg(
-              'Vyhledávání bylo ručně zastaveno. Můžete upravit oblast nebo hledání spustit znovu.'
+              t(
+                'Vyhledávání bylo ručně zastaveno. Můžete upravit oblast nebo hledání spustit znovu.',
+                'Search was stopped manually. You can adjust the area or start searching again.'
+              )
             );
           } else if (abortReasonRef.current === 'timeout') {
             setErrorMsg(
-              'Vyhledávání trvalo příliš dlouho a bylo automaticky ukončeno, aby aplikace nezamrzla. Zkuste akci prosím zopakovat.'
+              t(
+                'Vyhledávání trvalo příliš dlouho a bylo automaticky ukončeno, aby aplikace nezamrzla. Zkuste akci prosím zopakovat.',
+                'Search took too long and was stopped automatically to keep the app responsive. Please try again.'
+              )
             );
           }
           return;
@@ -954,11 +1016,14 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
         setErrorMsg(
           err instanceof Error
             ? err.message
-            : 'Při hledání lokality došlo k neočekávané chybě. Zkuste to prosím znovu.'
+            : t(
+                'Při hledání lokality došlo k neočekávané chybě. Zkuste to prosím znovu.',
+                'An unexpected error occurred while searching for the location. Please try again.'
+              )
         );
       }
     },
-    [beginAbortableRequest, clearTimers, executeSearch]
+    [beginAbortableRequest, clearTimers, executeSearch, t]
   );
 
   // Debounce location search when typing (550 ms)
@@ -1010,7 +1075,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
       lat: center.lat,
       lon: center.lng,
       bbox: [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()],
-      label: 'Aktuální výřez mapy',
+      label: t('Aktuální výřez mapy', 'Current map view'),
       referenceCoords: activeRouteCoords || undefined,
       preferBbox: true,
       fitBounds: false,
@@ -1034,7 +1099,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
       lat: centerLat,
       lon: centerLon,
       bbox,
-      label: `Okolí trasy: ${found.label.split(' (')[0]}`,
+      label: `${t('Okolí trasy:', 'Along route:')} ${found.label.split(' (')[0]}`,
       referenceCoords: found.coords,
       fitBounds: true,
     });
@@ -1042,7 +1107,10 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
 
   const handleUseMyLocation = () => {
     if (!navigator.geolocation) {
-      onNotify?.('Prohlížeč nepodporuje zjištění polohy.', 'warning');
+      onNotify?.(
+        t('Prohlížeč nepodporuje zjištění polohy.', 'Your browser does not support geolocation.'),
+        'warning'
+      );
       return;
     }
     userTypingRef.current = false;
@@ -1054,18 +1122,21 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
         setSelectedRouteKey('');
         setActiveRouteCoords(null);
         setGeocodeCandidates([]);
-        setSearchInput('Moje aktuální poloha');
+        setSearchInput(t('Moje aktuální poloha', 'My current location'));
         executeSearch({
           lat: pos.coords.latitude,
           lon: pos.coords.longitude,
           radiusKm: 10,
-          label: 'Moje poloha',
+          label: t('Moje poloha', 'My location'),
           fitBounds: true,
         });
       },
       () => {
         setIsLoading(false);
-        onNotify?.('Nepodařilo se získat aktuální polohu GPS.', 'warning');
+        onNotify?.(
+          t('Nepodařilo se získat aktuální polohu GPS.', 'Failed to retrieve your current GPS location.'),
+          'warning'
+        );
       },
       { enableHighAccuracy: false, timeout: 8000 }
     );
@@ -1092,13 +1163,17 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
   const areaBookingUrl = useMemo(
     () =>
       buildBookingOneNightDogUrl({
-        cityOrArea: areaLabel.startsWith('Okolí trasy:')
-          ? areaLabel.replace('Okolí trasy:', '').trim()
-          : areaLabel === 'Aktuální výřez mapy' ||
-              areaLabel === 'Moje poloha' ||
-              areaLabel === 'Celá ČR'
-            ? undefined
-            : areaLabel,
+        cityOrArea:
+          areaLabel.startsWith('Okolí trasy:') || areaLabel.startsWith('Along route:')
+            ? areaLabel.replace(/^(Okolí trasy:|Along route:)/, '').trim()
+            : areaLabel === 'Aktuální výřez mapy' ||
+                areaLabel === 'Current map view' ||
+                areaLabel === 'Moje poloha' ||
+                areaLabel === 'My location' ||
+                areaLabel === 'Celá ČR' ||
+                areaLabel === 'All Czechia'
+              ? undefined
+              : areaLabel,
         lat: searchCenter.lat,
         lon: searchCenter.lon,
         checkinIso: checkinDate,
@@ -1119,10 +1194,10 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
 
   const subSectionLoadingLabel =
     activeSubSection === 'accommodation'
-      ? 'ubytování'
+      ? t('ubytování', 'accommodation')
       : activeSubSection === 'gastro'
-        ? 'restaurace a občerstvení'
-        : 'parkoviště a odstavné plochy';
+        ? t('restaurace a občerstvení', 'food & drink')
+        : t('parkoviště a odstavné plochy', 'parking areas');
 
   return (
     <div className="flex flex-col md:flex-row w-full h-full md:h-[calc(100vh-64px)] bg-stone-50 overflow-hidden">
@@ -1131,7 +1206,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
         <div className="text-xs font-semibold text-stone-700 truncate pr-2">
           {hasSearched ? (
             <>
-              {areaLabel} · <span className="tabular-nums">{activeTotalCount}</span> míst
+              {areaLabel} · <span className="tabular-nums">{activeTotalCount}</span> {t('míst', 'places')}
             </>
           ) : (
             areaLabel
@@ -1146,7 +1221,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
             }`}
           >
             <List className="w-3.5 h-3.5" />
-            <span>Seznam</span>
+            <span>{t('Seznam', 'List')}</span>
           </button>
           <button
             type="button"
@@ -1156,7 +1231,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
             }`}
           >
             <MapIcon className="w-3.5 h-3.5" />
-            <span>Mapa</span>
+            <span>{t('Mapa', 'Map')}</span>
           </button>
         </div>
       </div>
@@ -1181,7 +1256,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
               }`}
             >
               <BedDouble className="w-3.5 h-3.5 shrink-0" />
-              <span>Ubytování</span>
+              <span>{t('Ubytování', 'Stays')}</span>
             </button>
 
             <button
@@ -1194,7 +1269,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
               }`}
             >
               <Utensils className="w-3.5 h-3.5 shrink-0" />
-              <span>Jídlo a pití</span>
+              <span>{t('Jídlo a pití', 'Food & Drink')}</span>
             </button>
 
             <button
@@ -1207,7 +1282,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
               }`}
             >
               <Car className="w-3.5 h-3.5 shrink-0" />
-              <span>Parkování</span>
+              <span>{t('Parkování', 'Parking')}</span>
             </button>
           </div>
 
@@ -1221,10 +1296,15 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                   </div>
                   <div className="min-w-0">
                     <h1 className="text-sm font-bold text-stone-900 leading-tight truncate">
-                      {withDog ? 'Turistické ubytování se psem' : 'Turistické ubytování'}
+                      {withDog
+                        ? t('Turistické ubytování se psem', 'Dog-friendly trail stays')
+                        : t('Turistické ubytování', 'Trail accommodation')}
                     </h1>
                     <p className="text-[11px] text-stone-500 truncate">
-                      Na 1 noc · chaty, penziony, ubytovny i kempy s chatkami
+                      {t(
+                        'Na 1 noc · chaty, penziony, ubytovny i kempy s chatkami',
+                        '1-night stays · huts, guesthouses, hostels & cabins'
+                      )}
                     </p>
                   </div>
                 </>
@@ -1237,10 +1317,13 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                   </div>
                   <div className="min-w-0">
                     <h1 className="text-sm font-bold text-stone-900 leading-tight truncate">
-                      Restaurace, hospody a občerstvení
+                      {t('Restaurace, hospody a občerstvení', 'Restaurants, pubs & trail stops')}
                     </h1>
                     <p className="text-[11px] text-stone-500 truncate">
-                      Kde se najíst a napít · hospody, zahrádky, bufety, kavárny a bary
+                      {t(
+                        'Kde se najíst a napít · hospody, zahrádky, bufety, kavárny a bary',
+                        'Where to eat & drink · pubs, patios, kiosks, cafés & bars'
+                      )}
                     </p>
                   </div>
                 </>
@@ -1253,10 +1336,13 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                   </div>
                   <div className="min-w-0">
                     <h1 className="text-sm font-bold text-stone-900 leading-tight truncate">
-                      Parkoviště a odstavné plochy
+                      {t('Parkoviště a odstavné plochy', 'Parking lots & trailhead stops')}
                     </h1>
                     <p className="text-[11px] text-stone-500 truncate">
-                      Veřejná parkoviště, odstavná stání u silnice i parkovací domy
+                      {t(
+                        'Veřejná parkoviště, odstavná stání u silnice i parkovací domy',
+                        'Public lots, roadside lay-bys & multi-storey garages'
+                      )}
                     </p>
                   </div>
                 </>
@@ -1268,17 +1354,17 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 <button
                   type="button"
                   onClick={handleResetSearch}
-                  title="Resetovat vyhledávání a zobrazit celou ČR"
+                  title={t('Resetovat vyhledávání a zobrazit celou ČR', 'Reset search and show full map')}
                   className="px-2 py-1.5 rounded-lg border border-stone-200 text-stone-600 hover:text-rose-700 hover:bg-rose-50 hover:border-rose-200 transition-colors cursor-pointer inline-flex items-center gap-1 text-[11px] font-semibold"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset</span>
+                  <span>{t('Reset', 'Reset')}</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={handleUseMyLocation}
-                title="Najít v mém okolí"
+                title={t('Najít v mém okolí', 'Search near my location')}
                 className="p-2 rounded-lg border border-stone-200 text-stone-600 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer shrink-0"
               >
                 <Navigation className="w-4 h-4" />
@@ -1297,12 +1383,15 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                   userTypingRef.current = true;
                   setSearchInput(e.target.value);
                 }}
-                placeholder="Pohoří, vrchol nebo obec (např. Krkonoše)..."
+                placeholder={t(
+                  'Pohoří, vrchol nebo obec (např. Krkonoše)...',
+                  'Mountain range, peak, or town (e.g. Krkonoše)...'
+                )}
                 className="w-full pl-8 pr-7 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 text-stone-900"
               />
               {isDebouncing && !isLoading ? (
                 <span
-                  title="Automatické vyhledání za okamžik…"
+                  title={t('Automatické vyhledání za okamžik…', 'Auto-searching in a moment…')}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex"
                 >
                   <Loader2 className="w-3.5 h-3.5 text-emerald-600 animate-spin" />
@@ -1316,7 +1405,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                       setSearchInput('');
                       setGeocodeCandidates([]);
                     }}
-                    title="Vymazat zadaný text"
+                    title={t('Vymazat zadaný text', 'Clear search text')}
                     className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-stone-400 hover:text-stone-700 rounded cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -1329,17 +1418,17 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 type="button"
                 onClick={() => cancelActiveSearch('user')}
                 className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
-                title="Zastavit probíhající vyhledávání"
+                title={t('Zastavit probíhající vyhledávání', 'Stop ongoing search')}
               >
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-600" />
-                <span>Zastavit</span>
+                <span>{t('Zastavit', 'Stop')}</span>
               </button>
             ) : (
               <button
                 type="submit"
                 className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Hledat
+                {t('Hledat', 'Search')}
               </button>
             )}
           </form>
@@ -1347,7 +1436,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
           {/* Alternative geocode suggestions */}
           {geocodeCandidates.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-500">
-              <span>Jiné shody:</span>
+              <span>{t('Jiné shody:', 'Other matches:')}</span>
               {geocodeCandidates.map((cand, idx) => (
                 <button
                   key={`${cand.name}-${idx}`}
@@ -1383,7 +1472,9 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 onChange={(e) => handleSelectRouteOrigin(e.target.value)}
                 className="flex-1 text-xs bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1.5 text-stone-700 focus:outline-none focus:border-emerald-500"
               >
-                <option value="">Hledat okolo uložené trasy ze Zápisníku…</option>
+                <option value="">
+                  {t('Hledat okolo uložené trasy ze Zápisníku…', 'Search along a saved journal route…')}
+                </option>
                 {routesWithCoords.map((item) => (
                   <option key={item.key} value={item.key}>
                     [{item.group}] {item.label}
@@ -1403,7 +1494,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                   <div>
                     <label className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 flex items-center gap-1 mb-1">
                       <Calendar className="w-3 h-3 text-emerald-600" />
-                      <span>Příjezd (1 noc)</span>
+                      <span>{t('Příjezd (1 noc)', 'Check-in (1 night)')}</span>
                     </label>
                     <input
                       type="date"
@@ -1417,7 +1508,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                   <div>
                     <label className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 flex items-center gap-1 mb-1">
                       <Users className="w-3 h-3 text-emerald-600" />
-                      <span>Hosté · pes (volitelně)</span>
+                      <span>{t('Hosté · pes (volitelně)', 'Guests · dog (optional)')}</span>
                     </label>
                     <div className="flex items-center gap-1.5">
                       <select
@@ -1427,7 +1518,9 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                       >
                         {[1, 2, 3, 4, 5, 6].map((n) => (
                           <option key={n} value={n}>
-                            {n} {n === 1 ? 'osoba' : n < 5 ? 'osoby' : 'osob'}
+                            {isEn
+                              ? `${n} ${n === 1 ? 'guest' : 'guests'}`
+                              : `${n} ${n === 1 ? 'osoba' : n < 5 ? 'osoby' : 'osob'}`}
                           </option>
                         ))}
                       </select>
@@ -1441,12 +1534,12 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                         }`}
                         title={
                           withDog
-                            ? 'Pes zapnut – kliknutím vypnete požadavek na psa'
-                            : 'Bez psa – kliknutím zapnete ubytování se psem'
+                            ? t('Pes zapnut – kliknutím vypnete požadavek na psa', 'Dog enabled – click to turn off dog filter')
+                            : t('Bez psa – kliknutím zapnete ubytování se psem', 'No dog – click to enable dog-friendly stays')
                         }
                       >
                         <Dog className="w-3.5 h-3.5" />
-                        <span>{withDog ? 'Se psem' : 'Bez psa'}</span>
+                        <span>{withDog ? t('Se psem', 'With dog') : t('Bez psa', 'No dog')}</span>
                       </button>
                     </div>
                   </div>
@@ -1455,7 +1548,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 <div className="flex items-center justify-between text-[11px] text-stone-600 pt-0.5 tabular-nums">
                   <span className="inline-flex items-center gap-1 font-medium text-stone-700">
                     <Moon className="w-3 h-3 text-emerald-600" />
-                    {formatDateCz(checkinDate)} → {formatDateCz(checkoutDate)} (1 noc)
+                    {formatDateLocale(checkinDate, isEn)} → {formatDateLocale(checkoutDate, isEn)} ({t('1 noc', '1 night')})
                   </span>
                   <a
                     href={areaBookingUrl}
@@ -1463,7 +1556,11 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                     rel="noreferrer"
                     className="text-emerald-700 hover:text-emerald-800 font-semibold inline-flex items-center gap-1 hover:underline"
                   >
-                    <span>{withDog ? 'Volné na Booking (+ pes)' : 'Volné na Booking'}</span>
+                    <span>
+                      {withDog
+                        ? t('Volné na Booking (+ pes)', 'Available on Booking (+ dog)')
+                        : t('Volné na Booking', 'Available on Booking')}
+                    </span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
@@ -1481,7 +1578,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                           : 'text-stone-600 hover:text-stone-900'
                       }`}
                     >
-                      Bez zákazu psů
+                      {t('Bez zákazu psů', 'No dog bans')}
                     </button>
                     <button
                       type="button"
@@ -1492,7 +1589,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                           : 'text-stone-600 hover:text-stone-900'
                       }`}
                     >
-                      Jen potvrzené OSM
+                      {t('Jen potvrzené OSM', 'OSM confirmed only')}
                     </button>
                     <button
                       type="button"
@@ -1503,7 +1600,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                           : 'text-stone-600 hover:text-stone-900'
                       }`}
                     >
-                      Vše v oblasti
+                      {t('Vše v oblasti', 'All in area')}
                     </button>
                   </div>
                 )}
@@ -1514,15 +1611,21 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                     onChange={(e) => setOneNightFilterMode(e.target.value as OneNightFilterMode)}
                     className="flex-1 text-[11px] px-2 py-1 bg-stone-50 border border-stone-200 rounded-md text-stone-700 font-medium focus:outline-none focus:border-emerald-500"
                   >
-                    <option value="rooms_only">1 noc: jen pokoje, boudy a chatky</option>
-                    <option value="strict_rooms">1 noc: jen hotely, ubytovny a boudy</option>
-                    <option value="include_rentals">Vše vč. chalup a apartmánů</option>
+                    <option value="rooms_only">
+                      {t('1 noc: jen pokoje, boudy a chatky', '1 night: rooms, huts & cabins only')}
+                    </option>
+                    <option value="strict_rooms">
+                      {t('1 noc: jen hotely, ubytovny a boudy', '1 night: hotels, hostels & huts only')}
+                    </option>
+                    <option value="include_rentals">
+                      {t('Vše vč. chalup a apartmánů', 'All incl. cottages & apartments')}
+                    </option>
                   </select>
                   <input
                     type="text"
                     value={textFilter}
                     onChange={(e) => setTextFilter(e.target.value)}
-                    placeholder="Filtr názvu…"
+                    placeholder={t('Filtr názvu…', 'Filter name…')}
                     className="w-24 text-[11px] px-2 py-1 bg-stone-50 border border-stone-200 rounded-md focus:outline-none focus:border-emerald-500"
                   />
                 </div>
@@ -1538,7 +1641,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                       : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50'
                   }`}
                 >
-                  Vše ({baseEligibleAccPlaces.length})
+                  {t('Vše', 'All')} ({baseEligibleAccPlaces.length})
                 </button>
                 {ACCOMMODATION_CATEGORIES.map((cat) => {
                   const count = accCategoryCounts[cat.id] || 0;
@@ -1559,7 +1662,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                         className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: isSelected ? '#ffffff' : cat.color }}
                       />
-                      <span>{cat.shortLabel}</span>
+                      <span>{getCategoryShortLabel(cat, lang)}</span>
                       <span className={isSelected ? 'text-emerald-100' : 'text-stone-400'}>
                         {count}
                       </span>
@@ -1586,7 +1689,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                         : 'text-stone-600 hover:text-stone-900'
                     }`}
                   >
-                    Všechny podniky
+                    {t('Všechny podniky', 'All venues')}
                   </button>
                   <button
                     type="button"
@@ -1598,7 +1701,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                     }`}
                   >
                     <Sun className="w-3 h-3" />
-                    <span>Jen se zahrádkou</span>
+                    <span>{t('Jen se zahrádkou', 'Outdoor patio only')}</span>
                   </button>
                 </div>
 
@@ -1608,15 +1711,19 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                     onChange={(e) => setGastroPetFilterMode(e.target.value as PetFilterMode)}
                     className="flex-1 text-[11px] px-2 py-1 bg-stone-50 border border-stone-200 rounded-md text-stone-700 font-medium focus:outline-none focus:border-orange-500"
                   >
-                    <option value="no_bans">Pes: bez zákazu psů v OSM</option>
-                    <option value="confirmed_only">Pes: jen výslovně potvrzený vstup</option>
-                    <option value="all">Všechny podniky v oblasti</option>
+                    <option value="no_bans">
+                      {t('Pes: bez zákazu psů v OSM', 'Dog: no dog bans in OSM')}
+                    </option>
+                    <option value="confirmed_only">
+                      {t('Pes: jen výslovně potvrzený vstup', 'Dog: explicitly confirmed only')}
+                    </option>
+                    <option value="all">{t('Všechny podniky v oblasti', 'All venues in area')}</option>
                   </select>
                   <input
                     type="text"
                     value={textFilter}
                     onChange={(e) => setTextFilter(e.target.value)}
-                    placeholder="Filtr názvu…"
+                    placeholder={t('Filtr názvu…', 'Filter name…')}
                     className="w-28 text-[11px] px-2 py-1 bg-stone-50 border border-stone-200 rounded-md focus:outline-none focus:border-orange-500"
                   />
                 </div>
@@ -1632,7 +1739,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                       : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50'
                   }`}
                 >
-                  Vše ({baseEligibleGastroPlaces.length})
+                  {t('Vše', 'All')} ({baseEligibleGastroPlaces.length})
                 </button>
                 {GASTRO_CATEGORIES.map((cat) => {
                   const count = gastroCategoryCounts[cat.id] || 0;
@@ -1653,7 +1760,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                         className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: isSelected ? '#ffffff' : cat.color }}
                       />
-                      <span>{cat.shortLabel}</span>
+                      <span>{getCategoryShortLabel(cat, lang)}</span>
                       <span className={isSelected ? 'text-orange-100' : 'text-stone-400'}>
                         {count}
                       </span>
@@ -1680,7 +1787,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                         : 'text-stone-600 hover:text-stone-900'
                     }`}
                   >
-                    Všechna stání
+                    {t('Všechna stání', 'All lots')}
                   </button>
                   <button
                     type="button"
@@ -1690,9 +1797,9 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                         ? 'bg-white text-blue-700 shadow-xs'
                         : 'text-stone-600 hover:text-stone-900'
                     }`}
-                    title="Skryje placená parkoviště"
+                    title={t('Skryje placená parkoviště', 'Hides paid parking lots')}
                   >
-                    Zdarma / bez popl.
+                    {t('Zdarma / bez popl.', 'Free / no fee')}
                   </button>
                   <button
                     type="button"
@@ -1702,9 +1809,12 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                         ? 'bg-white text-blue-700 shadow-xs'
                         : 'text-stone-600 hover:text-stone-900'
                     }`}
-                    title="Pouze místa s výslovně potvrzeným parkováním zdarma (fee=no)"
+                    title={t(
+                      'Pouze místa s výslovně potvrzeným parkováním zdarma (fee=no)',
+                      'Only spots with confirmed free parking (fee=no)'
+                    )}
                   >
-                    Jen potvrzeně zdarma
+                    {t('Jen potvrzeně zdarma', 'Confirmed free')}
                   </button>
                 </div>
 
@@ -1714,14 +1824,18 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                     onChange={(e) => setParkingAccessFilter(e.target.value as ParkingAccessFilterMode)}
                     className="flex-1 text-[11px] px-2 py-1 bg-stone-50 border border-stone-200 rounded-md text-stone-700 font-medium focus:outline-none focus:border-blue-500"
                   >
-                    <option value="all">Přístup: veřejná + pro návštěvníky</option>
-                    <option value="public_only">Přístup: pouze plně veřejná parkoviště</option>
+                    <option value="all">
+                      {t('Přístup: veřejná + pro návštěvníky', 'Access: public + visitors')}
+                    </option>
+                    <option value="public_only">
+                      {t('Přístup: pouze plně veřejná parkoviště', 'Access: fully public lots only')}
+                    </option>
                   </select>
                   <input
                     type="text"
                     value={textFilter}
                     onChange={(e) => setTextFilter(e.target.value)}
-                    placeholder="Filtr názvu…"
+                    placeholder={t('Filtr názvu…', 'Filter name…')}
                     className="w-28 text-[11px] px-2 py-1 bg-stone-50 border border-stone-200 rounded-md focus:outline-none focus:border-blue-500"
                   />
                 </div>
@@ -1737,7 +1851,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                       : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50'
                   }`}
                 >
-                  Vše ({baseEligibleParkingPlaces.length})
+                  {t('Vše', 'All')} ({baseEligibleParkingPlaces.length})
                 </button>
                 {PARKING_CATEGORIES.map((cat) => {
                   const count = parkingCategoryCounts[cat.id] || 0;
@@ -1758,7 +1872,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                         className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: isSelected ? '#ffffff' : cat.color }}
                       />
-                      <span>{cat.shortLabel}</span>
+                      <span>{getCategoryShortLabel(cat, lang)}</span>
                       <span className={isSelected ? 'text-blue-100' : 'text-stone-400'}>
                         {count}
                       </span>
@@ -1778,30 +1892,36 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 {activeSubSection === 'accommodation' ? (
                   <>
                     <span>
-                      Nalezeno <strong className="text-stone-900">{filteredAccPlaces.length}</strong> ubytování
+                      {t('Nalezeno', 'Found')}{' '}
+                      <strong className="text-stone-900">{filteredAccPlaces.length}</strong>{' '}
+                      {t('ubytování', 'stays')}
                     </span>
                     {withDog && (
                       <span className="text-emerald-700 font-medium truncate">
-                        · {confirmedAccPetCount} potvrzeno se psem
+                        · {confirmedAccPetCount} {t('potvrzeno se psem', 'dog-friendly confirmed')}
                       </span>
                     )}
                   </>
                 ) : activeSubSection === 'gastro' ? (
                   <>
                     <span>
-                      Nalezeno <strong className="text-stone-900">{filteredGastroPlaces.length}</strong> podniků
+                      {t('Nalezeno', 'Found')}{' '}
+                      <strong className="text-stone-900">{filteredGastroPlaces.length}</strong>{' '}
+                      {t('podniků', 'venues')}
                     </span>
                     <span className="text-orange-700 font-medium truncate">
-                      · {outdoorGastroCount} se zahrádkou
+                      · {outdoorGastroCount} {t('se zahrádkou', 'with patio')}
                     </span>
                   </>
                 ) : (
                   <>
                     <span>
-                      Nalezeno <strong className="text-stone-900">{filteredParkingPlaces.length}</strong> parkovišť
+                      {t('Nalezeno', 'Found')}{' '}
+                      <strong className="text-stone-900">{filteredParkingPlaces.length}</strong>{' '}
+                      {t('parkovišť', 'parking spots')}
                     </span>
                     <span className="text-blue-700 font-medium truncate">
-                      · {freeParkingCount} zdarma
+                      · {freeParkingCount} {t('zdarma', 'free')}
                     </span>
                   </>
                 )}
@@ -1810,14 +1930,19 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 type="button"
                 onClick={handleResetSearch}
                 className="text-stone-500 hover:text-rose-700 font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer"
-                title="Resetovat vyhledávání a zobrazit celou ČR"
+                title={t('Resetovat vyhledávání a zobrazit celou ČR', 'Reset search and show full map')}
               >
                 <RotateCcw className="w-3 h-3" />
-                <span>Resetovat</span>
+                <span>{t('Resetovat', 'Reset')}</span>
               </button>
             </>
           ) : (
-            <span>Zadejte lokalitu, trasu nebo vyhledejte výřez mapy</span>
+            <span>
+              {t(
+                'Zadejte lokalitu, trasu nebo vyhledejte výřez mapy',
+                'Enter a location, choose a route, or search the map area'
+              )}
+            </span>
           )}
         </div>
 
@@ -1840,7 +1965,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                       }`}
                     />
                     <span className="tabular-nums">
-                      Vyhledávám {subSectionLoadingLabel} ({loadingSeconds} s)…
+                      {t('Vyhledávám', 'Searching')} {subSectionLoadingLabel} ({loadingSeconds} s)…
                     </span>
                   </div>
                   <button
@@ -1849,12 +1974,15 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                     className="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
                   >
                     <StopCircle className="w-3.5 h-3.5" />
-                    <span>Zastavit</span>
+                    <span>{t('Zastavit', 'Stop')}</span>
                   </button>
                 </div>
                 {loadingSeconds >= 3 && (
                   <p className="text-[11px] text-amber-800 leading-snug">
-                    Dotaz do mapových serverů trvá déle než obvykle. Můžete vyhledávání ručně zastavit a zkusit menší oblast.
+                    {t(
+                      'Dotaz do mapových serverů trvá déle než obvykle. Můžete vyhledávání ručně zastavit a zkusit menší oblast.',
+                      'Map server query is taking longer than usual. You can stop the search manually and try a smaller area.'
+                    )}
                   </p>
                 )}
               </div>
@@ -1892,7 +2020,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 font-semibold hover:bg-amber-100 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>Spustit hledání znovu</span>
+                <span>{t('Spustit hledání znovu', 'Search again')}</span>
               </button>
             </div>
           )}
@@ -1924,7 +2052,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 className="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-700 font-semibold hover:bg-rose-100 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>Zkusit znovu</span>
+                <span>{t('Zkusit znovu', 'Try again')}</span>
               </button>
             </div>
           )}
@@ -1937,10 +2065,13 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                   <BedDouble className="w-7 h-7 text-emerald-600 mx-auto" />
                   <div className="space-y-1">
                     <p className="text-xs font-semibold text-stone-800">
-                      Vyhledejte ubytování se psem na 1 noc
+                      {t('Vyhledejte ubytování se psem na 1 noc', 'Find 1-night dog-friendly stays')}
                     </p>
                     <p className="text-[11px] text-stone-500 leading-relaxed">
-                      Napište název pohoří, vrcholu nebo obce výše, vyberte uloženou trasu ze Zápisníku nebo přibližte mapu ČR a klikněte na „Hledat v zobrazené oblasti“.
+                      {t(
+                        'Napište název pohoří, vrcholu nebo obce výše, vyberte uloženou trasu ze Zápisníku nebo přibližte mapu ČR a klikněte na „Hledat v zobrazené oblasti“.',
+                        'Type a mountain range, peak, or town above, pick a saved route from your Journal, or zoom the map and click "Search visible area".'
+                      )}
                     </p>
                   </div>
                 </>
@@ -1951,10 +2082,16 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                   <Utensils className="w-7 h-7 text-orange-600 mx-auto" />
                   <div className="space-y-1">
                     <p className="text-xs font-semibold text-stone-800">
-                      Vyhledejte restaurace, hospody, lesní bary a občerstvení
+                      {t(
+                        'Vyhledejte restaurace, hospody, lesní bary a občerstvení',
+                        'Find restaurants, pubs, forest bars & refreshments'
+                      )}
                     </p>
                     <p className="text-[11px] text-stone-500 leading-relaxed">
-                      Zadejte lokalitu, vyberte plánovanou či absolvovanou trasu nebo posuňte mapu a klikněte na „Hledat v zobrazené oblasti“.
+                      {t(
+                        'Zadejte lokalitu, vyberte plánovanou či absolvovanou trasu nebo posuňte mapu a klikněte na „Hledat v zobrazené oblasti“.',
+                        'Enter a location, choose a planned or completed route, or pan the map and click "Search visible area".'
+                      )}
                     </p>
                   </div>
                 </>
@@ -1965,10 +2102,13 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                   <Car className="w-7 h-7 text-blue-600 mx-auto" />
                   <div className="space-y-1">
                     <p className="text-xs font-semibold text-stone-800">
-                      Vyhledejte parkoviště a plochy k zaparkování
+                      {t('Vyhledejte parkoviště a plochy k zaparkování', 'Find trailhead parking & lots')}
                     </p>
                     <p className="text-[11px] text-stone-500 leading-relaxed">
-                      Zadejte výchozí obec či vrchol, vyberte trasu ze Zápisníku nebo přibližte mapu do místa nástupu na túru.
+                      {t(
+                        'Zadejte výchozí obec či vrchol, vyberte trasu ze Zápisníku nebo přibližte mapu do místa nástupu na túru.',
+                        'Enter a starting town or peak, pick a route from your Journal, or zoom the map to your trailhead.'
+                      )}
                     </p>
                   </div>
                 </>
@@ -1986,10 +2126,13 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 <Mountain className="w-7 h-7 text-stone-400 mx-auto" />
                 <div className="space-y-1">
                   <p className="text-xs font-semibold text-stone-800">
-                    V tomto výběru nebyla nalezena žádná místa
+                    {t('V tomto výběru nebyla nalezena žádná místa', 'No places found in this selection')}
                   </p>
                   <p className="text-[11px] text-stone-500 leading-relaxed">
-                    Zkuste oddálit mapu, vybrat jiný region nebo zrušit aktivní filtry kategorií.
+                    {t(
+                      'Zkuste oddálit mapu, vybrat jiný region nebo zrušit aktivní filtry kategorií.',
+                      'Try zooming out, choosing a different region, or clearing active category filters.'
+                    )}
                   </p>
                 </div>
               </div>
@@ -2040,11 +2183,11 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                       </div>
 
                       <p className="text-[11px] text-stone-500 mt-0.5 tabular-nums truncate">
-                        {meta.shortLabel}
+                        {getCategoryShortLabel(meta, lang)}
                         {' · '}
                         {place.distanceKm.toFixed(1)} km
                         {place.city ? ` · ${place.city}` : ''}
-                        {place.elevationM ? ` · ${place.elevationM} m n.m.` : ''}
+                        {place.elevationM ? ` · ${place.elevationM} ${t('m n.m.', 'm')}` : ''}
                         {place.capacity ? ` · ${place.capacity}` : ''}
                       </p>
                     </div>
@@ -2053,7 +2196,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                       <a
                         href={`tel:${place.phone}`}
                         onClick={(e) => e.stopPropagation()}
-                        title={`Zavolat ${place.phone}`}
+                        title={`${t('Zavolat', 'Call')} ${place.phone}`}
                         className="p-1.5 rounded-lg border border-stone-200 text-stone-600 hover:text-emerald-700 hover:border-emerald-300 bg-white shrink-0"
                       >
                         <Phone className="w-3.5 h-3.5" />
@@ -2080,10 +2223,10 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                       )}
                       <span>
                         {place.petPolicy === 'confirmed'
-                          ? 'Se psem potvrzeno'
+                          ? t('Se psem potvrzeno', 'Dog-friendly confirmed')
                           : place.petPolicy === 'excluded'
-                            ? 'Bez psů (OSM)'
-                            : 'Pes: ověřit'}
+                            ? t('Bez psů (OSM)', 'No dogs (OSM)')
+                            : t('Pes: ověřit', 'Dogs: verify')}
                       </span>
                     </span>
 
@@ -2107,12 +2250,12 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                       />
                       <span>
                         {place.oneNightPolicy === 'ideal'
-                          ? 'Pokoje běžně na 1 noc'
+                          ? t('Pokoje běžně na 1 noc', '1-night rooms standard')
                           : place.oneNightPolicy === 'rental_unverified'
-                            ? 'Pronájem objektu (často víkend/týden)'
+                            ? t('Pronájem objektu (často víkend/týden)', 'Whole-unit rental (often weekend/week)')
                             : place.oneNightPolicy === 'excluded'
-                              ? 'Vícedenní minimum'
-                              : '1 noc ověřit dle termínu'}
+                              ? t('Vícedenní minimum', 'Multi-night minimum')
+                              : t('1 noc ověřit dle termínu', 'Verify 1-night availability')}
                       </span>
                     </span>
                   </div>
@@ -2128,7 +2271,11 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                         rel="noreferrer"
                         className="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold inline-flex items-center gap-1"
                       >
-                        <span>{withDog ? 'Ověřit 1 noc + pes' : 'Ověřit 1 noc'}</span>
+                        <span>
+                          {withDog
+                            ? t('Ověřit 1 noc + pes', 'Check 1 night + dog')
+                            : t('Ověřit 1 noc', 'Check 1 night')}
+                        </span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                       <a
@@ -2148,7 +2295,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                           className="px-2 py-1 rounded-md bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 font-medium inline-flex items-center gap-1"
                         >
                           <Globe className="w-3 h-3" />
-                          <span>Web</span>
+                          <span>{t('Web', 'Website')}</span>
                         </a>
                       )}
                       <button
@@ -2162,7 +2309,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                         className="md:hidden px-2 py-1 rounded-md bg-white border border-stone-200 text-stone-700 font-medium inline-flex items-center gap-1"
                       >
                         <MapIcon className="w-3 h-3" />
-                        <span>Na mapě</span>
+                        <span>{t('Na mapě', 'On map')}</span>
                       </button>
                     </div>
                   )}
@@ -2206,11 +2353,11 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                       </div>
 
                       <p className="text-[11px] text-stone-500 mt-0.5 tabular-nums truncate">
-                        {meta.shortLabel}
+                        {getCategoryShortLabel(meta, lang)}
                         {' · '}
                         {place.distanceKm.toFixed(1)} km
                         {place.city ? ` · ${place.city}` : ''}
-                        {place.elevationM ? ` · ${place.elevationM} m n.m.` : ''}
+                        {place.elevationM ? ` · ${place.elevationM} ${t('m n.m.', 'm')}` : ''}
                         {place.cuisine ? ` · ${place.cuisine}` : ''}
                       </p>
                     </div>
@@ -2219,7 +2366,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                       <a
                         href={`tel:${place.phone}`}
                         onClick={(e) => e.stopPropagation()}
-                        title={`Zavolat ${place.phone}`}
+                        title={`${t('Zavolat', 'Call')} ${place.phone}`}
                         className="p-1.5 rounded-lg border border-stone-200 text-stone-600 hover:text-orange-700 hover:border-orange-300 bg-white shrink-0"
                       >
                         <Phone className="w-3.5 h-3.5" />
@@ -2231,20 +2378,20 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                     {place.outdoorSeating && (
                       <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
                         <Sun className="w-3.5 h-3.5 shrink-0" />
-                        <span>Venkovní zahrádka</span>
+                        <span>{t('Venkovní zahrádka', 'Outdoor patio')}</span>
                       </span>
                     )}
 
                     {place.brewery && (
                       <span className="inline-flex items-center gap-1 text-amber-800 font-medium">
-                        <span>Pivo: {place.brewery}</span>
+                        <span>{t('Pivo', 'Beer')}: {place.brewery}</span>
                       </span>
                     )}
 
                     {place.petPolicy === 'confirmed' && (
                       <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
                         <Dog className="w-3.5 h-3.5 shrink-0" />
-                        <span>Pes povolen</span>
+                        <span>{t('Pes povolen', 'Dog-friendly')}</span>
                       </span>
                     )}
 
@@ -2268,7 +2415,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                         className="px-2.5 py-1 rounded-md bg-orange-600 hover:bg-orange-700 text-white font-semibold inline-flex items-center gap-1"
                       >
                         <Navigation className="w-3 h-3" />
-                        <span>Navigovat</span>
+                        <span>{t('Navigovat', 'Navigate')}</span>
                       </a>
                       {place.website && (
                         <a
@@ -2278,7 +2425,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                           className="px-2 py-1 rounded-md bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 font-medium inline-flex items-center gap-1"
                         >
                           <Globe className="w-3 h-3" />
-                          <span>Web</span>
+                          <span>{t('Web', 'Website')}</span>
                         </a>
                       )}
                       <a
@@ -2301,7 +2448,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                         className="md:hidden px-2 py-1 rounded-md bg-white border border-stone-200 text-stone-700 font-medium inline-flex items-center gap-1"
                       >
                         <MapIcon className="w-3 h-3" />
-                        <span>Na mapě</span>
+                        <span>{t('Na mapě', 'On map')}</span>
                       </button>
                     </div>
                   )}
@@ -2347,11 +2494,11 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                       </div>
 
                       <p className="text-[11px] text-stone-500 mt-0.5 tabular-nums truncate">
-                        {meta.shortLabel}
+                        {getCategoryShortLabel(meta, lang)}
                         {' · '}
                         {place.distanceKm.toFixed(1)} km
                         {place.city ? ` · ${place.city}` : ''}
-                        {place.elevationM ? ` · ${place.elevationM} m n.m.` : ''}
+                        {place.elevationM ? ` · ${place.elevationM} ${t('m n.m.', 'm')}` : ''}
                         {place.capacity ? ` · ${place.capacity}` : ''}
                         {place.surfaceLabel ? ` · ${place.surfaceLabel}` : ''}
                       </p>
@@ -2375,18 +2522,18 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                       )}
                       <span>
                         {place.feePolicy === 'free'
-                          ? 'Zdarma (OSM)'
+                          ? t('Zdarma (OSM)', 'Free (OSM)')
                           : place.feePolicy === 'paid'
-                            ? 'Placené stání'
-                            : 'Poplatek neuveden'}
+                            ? t('Placené stání', 'Paid parking')
+                            : t('Poplatek neuveden', 'Fee not listed')}
                       </span>
                     </span>
 
                     <span className="inline-flex items-center gap-1 text-stone-600">
                       <span>
                         {place.accessPolicy === 'customers'
-                          ? 'Pro návštěvníky / hosty'
-                          : 'Veřejně přístupné'}
+                          ? t('Pro návštěvníky / hosty', 'For visitors / guests')
+                          : t('Veřejně přístupné', 'Public access')}
                       </span>
                     </span>
                   </div>
@@ -2403,7 +2550,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                         className="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1"
                       >
                         <Navigation className="w-3 h-3" />
-                        <span>Navigovat na parkoviště</span>
+                        <span>{t('Navigovat na parkoviště', 'Navigate to parking')}</span>
                       </a>
                       <a
                         href={buildOsmPlaceUrl(place)}
@@ -2425,7 +2572,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                         className="md:hidden px-2 py-1 rounded-md bg-white border border-stone-200 text-stone-700 font-medium inline-flex items-center gap-1"
                       >
                         <MapIcon className="w-3 h-3" />
-                        <span>Na mapě</span>
+                        <span>{t('Na mapě', 'On map')}</span>
                       </button>
                     </div>
                   )}
@@ -2475,7 +2622,9 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
             className="bg-emerald-600 hover:bg-emerald-700 text-white h-10 px-3.5 rounded-xl shadow-lg font-bold text-xs flex items-center gap-1.5 border border-emerald-500 active:scale-95 transition-all cursor-pointer"
           >
             <List className="w-4 h-4 shrink-0" />
-            <span>Seznam ({activeTotalCount})</span>
+            <span>
+              {t('Seznam', 'List')} ({activeTotalCount})
+            </span>
           </button>
         </div>
 
@@ -2484,7 +2633,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
           <div className="absolute top-15 sm:top-3 left-1/2 -translate-x-1/2 z-[550] bg-white/95 backdrop-blur-xs border border-stone-200 rounded-full shadow-lg pl-3.5 pr-1.5 py-1.5 flex items-center gap-2.5 text-xs">
             <Loader2 className="w-4 h-4 text-emerald-600 animate-spin shrink-0" />
             <span className="font-semibold text-stone-800 tabular-nums whitespace-nowrap">
-              Hledám {subSectionLoadingLabel} ({loadingSeconds} s)…
+              {t('Hledám', 'Searching')} {subSectionLoadingLabel} ({loadingSeconds} s)…
             </span>
             <button
               type="button"
@@ -2492,7 +2641,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
               className="px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <StopCircle className="w-3.5 h-3.5" />
-              <span>Zastavit</span>
+              <span>{t('Zastavit', 'Stop')}</span>
             </button>
           </div>
         ) : (
@@ -2504,7 +2653,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 className="px-3.5 py-2 rounded-full bg-white hover:bg-stone-50 text-stone-900 border border-stone-300 shadow-lg text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <RefreshCw className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Hledat v zobrazené oblasti</span>
+                <span>{t('Hledat v zobrazené oblasti', 'Search visible area')}</span>
               </button>
             </div>
           )
@@ -2515,7 +2664,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
           {activeSubSection === 'accommodation' && (
             <>
               <div className="font-semibold text-stone-700 pb-0.5 border-b border-stone-100">
-                Typy ubytování
+                {t('Typy ubytování', 'Accommodation types')}
               </div>
               {ACCOMMODATION_CATEGORIES.map((c) => (
                 <div key={c.id} className="flex items-center gap-2 text-stone-600">
@@ -2523,12 +2672,12 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                     className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: c.color }}
                   />
-                  <span>{c.shortLabel}</span>
+                  <span>{getCategoryShortLabel(c, lang)}</span>
                 </div>
               ))}
               <div className="pt-1 border-t border-stone-100 flex items-center gap-1.5 text-emerald-700 font-medium">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 border border-white shrink-0" />
-                <span>Zelená tečka = pes potvrzen</span>
+                <span>{t('Zelená tečka = pes potvrzen', 'Green dot = dog confirmed')}</span>
               </div>
             </>
           )}
@@ -2536,7 +2685,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
           {activeSubSection === 'gastro' && (
             <>
               <div className="font-semibold text-stone-700 pb-0.5 border-b border-stone-100">
-                Jídlo a pití
+                {t('Jídlo a pití', 'Food & Drink')}
               </div>
               {GASTRO_CATEGORIES.map((c) => (
                 <div key={c.id} className="flex items-center gap-2 text-stone-600">
@@ -2544,12 +2693,12 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                     className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: c.color }}
                   />
-                  <span>{c.shortLabel}</span>
+                  <span>{getCategoryShortLabel(c, lang)}</span>
                 </div>
               ))}
               <div className="pt-1 border-t border-stone-100 flex items-center gap-1.5 text-emerald-700 font-medium">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 border border-white shrink-0" />
-                <span>Zelená tečka = venkovní zahrádka</span>
+                <span>{t('Zelená tečka = venkovní zahrádka', 'Green dot = outdoor patio')}</span>
               </div>
             </>
           )}
@@ -2557,7 +2706,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
           {activeSubSection === 'parking' && (
             <>
               <div className="font-semibold text-stone-700 pb-0.5 border-b border-stone-100">
-                Typy parkovišť
+                {t('Typy parkovišť', 'Parking types')}
               </div>
               {PARKING_CATEGORIES.map((c) => (
                 <div key={c.id} className="flex items-center gap-2 text-stone-600">
@@ -2565,12 +2714,12 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                     className="w-2.5 h-2.5 rounded-xs shrink-0"
                     style={{ backgroundColor: c.color }}
                   />
-                  <span>{c.shortLabel}</span>
+                  <span>{getCategoryShortLabel(c, lang)}</span>
                 </div>
               ))}
               <div className="pt-1 border-t border-stone-100 flex items-center gap-1.5 text-emerald-700 font-medium">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 border border-white shrink-0" />
-                <span>Zelená tečka = parkování zdarma</span>
+                <span>{t('Zelená tečka = parkování zdarma', 'Green dot = free parking')}</span>
               </div>
             </>
           )}
@@ -2584,7 +2733,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
-                  {selectedAccPlace.categoryLabel}
+                  {getCategoryLabel(CATEGORY_META_MAP[selectedAccPlace.category], lang)}
                 </div>
                 <h2 className="text-sm font-bold text-stone-900 leading-snug">
                   {selectedAccPlace.name}
@@ -2593,7 +2742,9 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                   {[
                     selectedAccPlace.address || selectedAccPlace.city,
                     `${selectedAccPlace.distanceKm.toFixed(1)} km`,
-                    selectedAccPlace.elevationM ? `${selectedAccPlace.elevationM} m n.m.` : null,
+                    selectedAccPlace.elevationM
+                      ? `${selectedAccPlace.elevationM} ${t('m n.m.', 'm')}`
+                      : null,
                     selectedAccPlace.capacity,
                   ]
                     .filter(Boolean)
@@ -2604,7 +2755,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 type="button"
                 onClick={() => setSelectedPlaceId(null)}
                 className="p-1 text-stone-400 hover:text-stone-700 rounded-lg hover:bg-stone-100 cursor-pointer shrink-0"
-                title="Zavřít detail"
+                title={t('Zavřít detail', 'Close details')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2622,10 +2773,13 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                   }`}
                 />
                 <div className="text-stone-700">
-                  <span className="font-semibold">Ubytování se psem: </span>
+                  <span className="font-semibold">{t('Ubytování se psem: ', 'Dog policy: ')}</span>
                   <span>{selectedAccPlace.petNote}</span>
                   {selectedAccPlace.petFee && (
-                    <span className="text-stone-500"> (poplatek: {selectedAccPlace.petFee})</span>
+                    <span className="text-stone-500">
+                      {' '}
+                      ({t('poplatek', 'fee')}: {selectedAccPlace.petFee})
+                    </span>
                   )}
                 </div>
               </div>
@@ -2641,7 +2795,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                   }`}
                 />
                 <div className="text-stone-700">
-                  <span className="font-semibold">Pobyt na 1 noc: </span>
+                  <span className="font-semibold">{t('Pobyt na 1 noc: ', '1-night stay: ')}</span>
                   <span>{selectedAccPlace.oneNightNote}</span>
                 </div>
               </div>
@@ -2682,7 +2836,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                     className="inline-flex items-center gap-1.5 text-stone-700 hover:underline"
                   >
                     <Globe className="w-3.5 h-3.5" />
-                    <span>Oficiální web</span>
+                    <span>{t('Oficiální web', 'Official website')}</span>
                   </a>
                 )}
               </div>
@@ -2703,7 +2857,11 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 rel="noreferrer"
                 className="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
               >
-                <span>{withDog ? 'Booking (1 noc + pes)' : 'Booking (1 noc)'}</span>
+                <span>
+                  {withDog
+                    ? t('Booking (1 noc + pes)', 'Booking (1 night + dog)')
+                    : t('Booking (1 noc)', 'Booking (1 night)')}
+                </span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
 
@@ -2722,10 +2880,10 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 target="_blank"
                 rel="noreferrer"
                 className="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold inline-flex items-center gap-1.5"
-                title="Vyhledat přímý kontakt"
+                title={t('Vyhledat přímý kontakt', 'Search direct contact')}
               >
                 <Search className="w-3.5 h-3.5 text-stone-600" />
-                <span>Kontakt</span>
+                <span>{t('Kontakt', 'Contact')}</span>
               </a>
             </div>
           </div>
@@ -2739,7 +2897,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-700">
-                  {selectedGastroPlace.categoryLabel}
+                  {getCategoryLabel(GASTRO_CATEGORY_META_MAP[selectedGastroPlace.category], lang)}
                 </div>
                 <h2 className="text-sm font-bold text-stone-900 leading-snug">
                   {selectedGastroPlace.name}
@@ -2749,7 +2907,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                     selectedGastroPlace.address || selectedGastroPlace.city,
                     `${selectedGastroPlace.distanceKm.toFixed(1)} km`,
                     selectedGastroPlace.elevationM
-                      ? `${selectedGastroPlace.elevationM} m n.m.`
+                      ? `${selectedGastroPlace.elevationM} ${t('m n.m.', 'm')}`
                       : null,
                     selectedGastroPlace.cuisine,
                   ]
@@ -2761,7 +2919,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 type="button"
                 onClick={() => setSelectedPlaceId(null)}
                 className="p-1 text-stone-400 hover:text-stone-700 rounded-lg hover:bg-stone-100 cursor-pointer shrink-0"
-                title="Zavřít detail"
+                title={t('Zavřít detail', 'Close details')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2775,11 +2933,11 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                   }`}
                 />
                 <div className="text-stone-700">
-                  <span className="font-semibold">Posezení: </span>
+                  <span className="font-semibold">{t('Posezení: ', 'Seating: ')}</span>
                   <span>
                     {selectedGastroPlace.outdoorSeating
-                      ? 'K dispozici venkovní zahrádka / terasa (OSM)'
-                      : 'Vnitřní posezení (zahrádka v OSM neuvedena)'}
+                      ? t('K dispozici venkovní zahrádka / terasa (OSM)', 'Outdoor patio / terrace available (OSM)')
+                      : t('Vnitřní posezení (zahrádka v OSM neuvedena)', 'Indoor seating (patio not listed in OSM)')}
                   </span>
                 </div>
               </div>
@@ -2795,7 +2953,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                   }`}
                 />
                 <div className="text-stone-700">
-                  <span className="font-semibold">Vstup se psem: </span>
+                  <span className="font-semibold">{t('Vstup se psem: ', 'Dog policy: ')}</span>
                   <span>{selectedGastroPlace.petNote}</span>
                 </div>
               </div>
@@ -2804,7 +2962,9 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 <div className="flex items-start gap-2">
                   <Clock className="w-4 h-4 text-stone-500 shrink-0 mt-0.5" />
                   <div className="text-stone-600 tabular-nums">
-                    <span className="font-semibold text-stone-700">Otevírací doba: </span>
+                    <span className="font-semibold text-stone-700">
+                      {t('Otevírací doba: ', 'Opening hours: ')}
+                    </span>
                     {selectedGastroPlace.openingHours}
                   </div>
                 </div>
@@ -2841,7 +3001,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                     className="inline-flex items-center gap-1.5 text-stone-700 hover:underline"
                   >
                     <Globe className="w-3.5 h-3.5" />
-                    <span>Oficiální web</span>
+                    <span>{t('Oficiální web', 'Official website')}</span>
                   </a>
                 )}
               </div>
@@ -2855,7 +3015,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 className="flex-1 min-w-[150px] px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
               >
                 <Navigation className="w-3.5 h-3.5" />
-                <span>Navigovat</span>
+                <span>{t('Navigovat', 'Navigate')}</span>
               </a>
 
               <a
@@ -2872,14 +3032,14 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 href={buildGooglePlaceSearchUrl(
                   selectedGastroPlace.name,
                   selectedGastroPlace.city,
-                  'menu otevírací doba'
+                  t('menu otevírací doba', 'menu opening hours')
                 )}
                 target="_blank"
                 rel="noreferrer"
                 className="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold inline-flex items-center gap-1.5"
               >
                 <Search className="w-3.5 h-3.5 text-stone-600" />
-                <span>Menu / Info</span>
+                <span>{t('Menu / Info', 'Menu / Info')}</span>
               </a>
             </div>
           </div>
@@ -2893,7 +3053,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-blue-700">
-                  {selectedParkingPlace.categoryLabel}
+                  {getCategoryLabel(PARKING_CATEGORY_META_MAP[selectedParkingPlace.category], lang)}
                 </div>
                 <h2 className="text-sm font-bold text-stone-900 leading-snug">
                   {selectedParkingPlace.name}
@@ -2903,7 +3063,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                     selectedParkingPlace.address || selectedParkingPlace.city,
                     `${selectedParkingPlace.distanceKm.toFixed(1)} km`,
                     selectedParkingPlace.elevationM
-                      ? `${selectedParkingPlace.elevationM} m n.m.`
+                      ? `${selectedParkingPlace.elevationM} ${t('m n.m.', 'm')}`
                       : null,
                     selectedParkingPlace.capacity,
                     selectedParkingPlace.surfaceLabel,
@@ -2916,7 +3076,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 type="button"
                 onClick={() => setSelectedPlaceId(null)}
                 className="p-1 text-stone-400 hover:text-stone-700 rounded-lg hover:bg-stone-100 cursor-pointer shrink-0"
-                title="Zavřít detail"
+                title={t('Zavřít detail', 'Close details')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2934,7 +3094,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                   }`}
                 />
                 <div className="text-stone-700">
-                  <span className="font-semibold">Poplatek: </span>
+                  <span className="font-semibold">{t('Poplatek: ', 'Fee: ')}</span>
                   <span>{selectedParkingPlace.feeNote}</span>
                 </div>
               </div>
@@ -2942,10 +3102,13 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
               <div className="flex items-start gap-2">
                 <Car className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                 <div className="text-stone-700">
-                  <span className="font-semibold">Režim parkování: </span>
+                  <span className="font-semibold">{t('Režim parkování: ', 'Access policy: ')}</span>
                   <span>{selectedParkingPlace.accessNote}</span>
                   {selectedParkingPlace.maxstay && (
-                    <span className="text-stone-500"> (max. doba: {selectedParkingPlace.maxstay})</span>
+                    <span className="text-stone-500">
+                      {' '}
+                      ({t('max. doba', 'max stay')}: {selectedParkingPlace.maxstay})
+                    </span>
                   )}
                 </div>
               </div>
@@ -2968,7 +3131,7 @@ export const AccommodationView: React.FC<AccommodationViewProps> = ({
                 className="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
               >
                 <Navigation className="w-3.5 h-3.5" />
-                <span>Navigovat na parkoviště</span>
+                <span>{t('Navigovat na parkoviště', 'Navigate to parking')}</span>
               </a>
 
               <a

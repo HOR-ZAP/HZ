@@ -1,4 +1,5 @@
 import { getMetaValue, setMetaValue } from './localStore';
+import { Language, pickLang } from '../i18n/LanguageContext';
 
 export const FREE_MAX_HIKES = 10;
 export const FREE_MAX_PLANNED = 3;
@@ -43,47 +44,80 @@ export interface PublicBillingConfig {
 
 export const PRO_FEATURE_META: Record<
   ProFeatureId,
-  { title: string; description: string }
+  { title: string; description: string; titleEn: string; descriptionEn: string }
 > = {
   unlimited_hikes: {
     title: 'Neomezený počet výšlapů',
     description: `Bezplatná verze umožňuje uložit až ${FREE_MAX_HIKES} výšlapů. S doživotní PRO licencí můžete archivovat neomezený počet tras.`,
+    titleEn: 'Unlimited hikes',
+    descriptionEn: `The free tier allows up to ${FREE_MAX_HIKES} hikes. With a lifetime PRO license, you can archive unlimited trails.`,
   },
   unlimited_planned: {
     title: 'Neomezené plánované trasy',
     description: `Bezplatná verze umožňuje uložit až ${FREE_MAX_PLANNED} plánované trasy. PRO odemyká neomezené plánování.`,
+    titleEn: 'Unlimited planned routes',
+    descriptionEn: `The free tier allows up to ${FREE_MAX_PLANNED} planned routes. PRO unlocks unlimited route planning.`,
   },
   drive_sync: {
     title: 'Záloha a synchronizace na vlastní Google Disk',
     description:
       'Uložte celý archív do svého soukromého Google Disku a přeneste data jedním kliknutím mezi telefonem a počítačem.',
+    titleEn: 'Backup & sync to your Google Drive',
+    descriptionEn:
+      'Save your entire archive to your private Google Drive and sync data between phone and desktop in one click.',
   },
   route3d: {
     title: '3D terénní pohled a průlet trasou',
     description:
       'Prohlížejte si své i plánované trasy na realistickém 3D výškovém modelu terénu s interaktivním průletem.',
+    titleEn: '3D terrain view & route flyover',
+    descriptionEn:
+      'Explore your logged and planned trails on a realistic 3D elevation terrain model with an interactive flyover.',
   },
   accommodation: {
     title: 'Zázemí na trase (ubytování, jídlo, parkování)',
     description:
       'Vyhledávejte turistické ubytování, restaurace a parkoviště přímo v okolí svých tras.',
+    titleEn: 'Trail services (stays, food, parking)',
+    descriptionEn:
+      'Find hiker accommodations, restaurants, and parking spots right around your routes.',
   },
   offline_maps: {
     title: 'Stahování offline mapových balíčků do hor',
     description:
       'Předem si stáhněte mapové podklady a výškový reliéf (DEM) pro vybranou trasu nebo celý archív, aby mapa fungovala i bez signálu.',
+    titleEn: 'Offline map packs for the mountains',
+    descriptionEn:
+      'Pre-download map tiles and elevation relief (DEM) for a route or your entire archive so maps work without signal.',
   },
   exports: {
     title: 'Tisk, PDF sestavy a export do Excelu (XLSX)',
     description:
       'Generujte tiskové kroniky výšlapů do PDF a exportujte přehledné tabulky do Excelu.',
+    titleEn: 'Print, PDF reports & Excel (XLSX) export',
+    descriptionEn:
+      'Generate printable PDF hike chronicles and export structured spreadsheets to Excel.',
   },
   participants_notify: {
     title: 'Účastníci a e-mailové notifikace milníků',
     description:
       'Spravujte profily parťáků z výšlapů a posílejte jim diplomy při dosažení turistických milníků.',
+    titleEn: 'Participants & milestone email notifications',
+    descriptionEn:
+      'Manage hiking buddy profiles and send them certificates when they reach trail milestones.',
   },
 };
+
+export function getProFeatureMeta(
+  featureId: ProFeatureId,
+  lang?: Language
+): { title: string; description: string } {
+  const item = PRO_FEATURE_META[featureId];
+  return {
+    title: pickLang(item.title, item.titleEn, lang),
+    description: pickLang(item.description, item.descriptionEn, lang),
+  };
+}
 
 const META_LICENSE_KEY = 'license_state_v1';
 const LOCAL_STORAGE_FALLBACK_KEY = 'hz_license_state_v1';
@@ -211,7 +245,10 @@ async function verifyDirectlyWithPolar(
       }
       return {
         valid: false,
-        message: 'Tento licenční klíč již není aktivní nebo vypršel.',
+        message: pickLang(
+          'Tento licenční klíč již není aktivní nebo vypršel.',
+          'This license key is no longer active or has expired.'
+        ),
       };
     }
 
@@ -250,32 +287,49 @@ async function verifyDirectlyWithPolar(
 
       return {
         valid: false,
-        message: 'Licenční klíč nebyl ověřen nebo již není aktivní.',
+        message: pickLang(
+          'Licenční klíč nebyl ověřen nebo již není aktivní.',
+          'The license key could not be verified or is no longer active.'
+        ),
       };
     }
 
     if (detailLower.includes('limit') || detailLower.includes('activation')) {
       return {
         valid: false,
-        message: 'Licenční klíč již vyčerpal maximální počet aktivovaných zařízení.',
+        message: pickLang(
+          'Licenční klíč již vyčerpal maximální počet aktivovaných zařízení.',
+          'This license key has reached its maximum number of activated devices.'
+        ),
       };
     }
 
     if (activateRes.status === 404 || detailLower.includes('not found')) {
       return {
         valid: false,
-        message: 'Licenční klíč nebyl nalezen. Zkontrolujte prosím přesný tvar klíče z e-mailu.',
+        message: pickLang(
+          'Licenční klíč nebyl nalezen. Zkontrolujte prosím přesný tvar klíče z e-mailu.',
+          'License key not found. Please check the exact key from your email.'
+        ),
       };
     }
 
     return {
       valid: false,
-      message: detail || 'Licenční klíč nebyl rozpoznán. Zkontrolujte prosím překlepy.',
+      message:
+        detail ||
+        pickLang(
+          'Licenční klíč nebyl rozpoznán. Zkontrolujte prosím překlepy.',
+          'License key was not recognized. Please check for typos.'
+        ),
     };
   } catch {
     return {
       valid: false,
-      message: 'Nelze se spojit s licenčním serverem Polar. Zkontrolujte připojení k internetu.',
+      message: pickLang(
+        'Nelze se spojit s licenčním serverem Polar. Zkontrolujte připojení k internetu.',
+        'Could not connect to the Polar license server. Please check your internet connection.'
+      ),
     };
   }
 }
@@ -323,12 +377,20 @@ async function verifyDirectlyWithLemonSqueezy(
 
     return {
       valid: false,
-      message: data.error || 'Licenční klíč nebyl rozpoznán nebo již vyčerpal počet aktivací.',
+      message:
+        data.error ||
+        pickLang(
+          'Licenční klíč nebyl rozpoznán nebo již vyčerpal počet aktivací.',
+          'License key was not recognized or has reached its activation limit.'
+        ),
     };
   } catch {
     return {
       valid: false,
-      message: 'Nelze se spojit s licenčním serverem. Zkontrolujte připojení k internetu.',
+      message: pickLang(
+        'Nelze se spojit s licenčním serverem. Zkontrolujte připojení k internetu.',
+        'Could not connect to the license server. Please check your internet connection.'
+      ),
     };
   }
 }
@@ -402,7 +464,12 @@ export async function saveLicenseState(state: LicenseState): Promise<void> {
 
 export async function activateSevenDayTrial(current: LicenseState): Promise<LicenseState> {
   if (current.trialUsed) {
-    throw new Error('7denní zkušební verze PRO již byla na tomto zařízení využita.');
+    throw new Error(
+      pickLang(
+        '7denní zkušební verze PRO již byla na tomto zařízení využita.',
+        'The 7-day PRO trial has already been used on this device.'
+      )
+    );
   }
   const now = new Date();
   const ends = new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
@@ -426,7 +493,9 @@ export async function activateLicenseKeyOnServer(
   const trimmedKey = licenseKey.trim();
   const normalizedKey = trimmedKey.toUpperCase();
   if (trimmedKey.length < 4 || trimmedKey.length > 128) {
-    throw new Error('Neplatný formát licenčního klíče.');
+    throw new Error(
+      pickLang('Neplatný formát licenčního klíče.', 'Invalid license key format.')
+    );
   }
 
   const finalizeActivation = async (opts: {
@@ -455,7 +524,10 @@ export async function activateLicenseKeyOnServer(
   if (verifyOfflineChecksumKey(normalizedKey)) {
     return finalizeActivation({
       isDemo: false,
-      message: 'Doživotní licence Horský zápisník PRO byla úspěšně aktivována.',
+      message: pickLang(
+        'Doživotní licence Horský zápisník PRO byla úspěšně aktivována.',
+        'Mountain Journal PRO lifetime license has been activated.'
+      ),
     });
   }
 
@@ -490,12 +562,19 @@ export async function activateLicenseKeyOnServer(
           customerEmail: data.customerEmail,
           activatedAt: data.activatedAt,
           isDemo: data.isDemo,
-          message: data.message || 'Doživotní licence PRO byla aktivována.',
+          message:
+            data.message ||
+            pickLang(
+              'Doživotní licence PRO byla aktivována.',
+              'Lifetime PRO license has been activated.'
+            ),
         });
       }
 
       if (res.status === 400) {
-        throw new Error(data.message || 'Licenční klíč nebyl rozpoznán.');
+        throw new Error(
+          data.message || pickLang('Licenční klíč nebyl rozpoznán.', 'License key was not recognized.')
+        );
       }
     }
   } catch (err: unknown) {
@@ -518,12 +597,18 @@ export async function activateLicenseKeyOnServer(
       return finalizeActivation({
         activationId: polarResult.activationId,
         isDemo: false,
-        message: 'Doživotní licence Horský zápisník PRO byla ověřena přes Polar a aktivována.',
+        message: pickLang(
+          'Doživotní licence Horský zápisník PRO byla ověřena přes Polar a aktivována.',
+          'Mountain Journal PRO lifetime license was verified via Polar and activated.'
+        ),
       });
     }
     throw new Error(
       polarResult.message ||
-        'Licenční klíč nebyl rozpoznán. Zkontrolujte prosím překlepy nebo kontaktujte podporu.'
+        pickLang(
+          'Licenční klíč nebyl rozpoznán. Zkontrolujte prosím překlepy nebo kontaktujte podporu.',
+          'License key was not recognized. Please check for typos or contact support.'
+        )
     );
   }
 
@@ -533,13 +618,19 @@ export async function activateLicenseKeyOnServer(
     return finalizeActivation({
       customerEmail: lsResult.customerEmail,
       isDemo: false,
-      message: 'Doživotní licence Horský zápisník PRO byla ověřena a aktivována.',
+      message: pickLang(
+        'Doživotní licence Horský zápisník PRO byla ověřena a aktivována.',
+        'Mountain Journal PRO lifetime license has been verified and activated.'
+      ),
     });
   }
 
   throw new Error(
     lsResult.message ||
-      'Licenční klíč nebyl rozpoznán. Zkontrolujte prosím překlepy nebo kontaktujte podporu.'
+      pickLang(
+        'Licenční klíč nebyl rozpoznán. Zkontrolujte prosím překlepy nebo kontaktujte podporu.',
+        'License key was not recognized. Please check for typos or contact support.'
+      )
   );
 }
 

@@ -8,6 +8,7 @@ import {
   User,
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { pickLang } from '../i18n/LanguageContext';
 
 const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
@@ -54,14 +55,17 @@ export async function googleSignIn(): Promise<{ user: GoogleUserInfo; accessToke
 
   if (!token) {
     throw new Error(
-      'Nepodařilo se získat přístupový token pro Google Disk. Zkuste se prosím přihlásit znovu.'
+      pickLang(
+        'Nepodařilo se získat přístupový token pro Google Disk. Zkuste se prosím přihlásit znovu.',
+        'Failed to obtain a Google Drive access token. Please try signing in again.'
+      )
     );
   }
 
   cachedAccessToken = token;
   const userInfo = mapUser(result.user);
   if (!userInfo) {
-    throw new Error('Přihlášení se nezdařilo.');
+    throw new Error(pickLang('Přihlášení se nezdařilo.', 'Sign-in failed.'));
   }
 
   return { user: userInfo, accessToken: token };
